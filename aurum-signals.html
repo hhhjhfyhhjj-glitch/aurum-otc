@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AURUM SIGNALS — شیکاری Real و OTC</title>
+<meta name="claude:search" content="A mobile-first Kurdish (Sorani, right-to-left) forex analysis mini app in black and gold. Pick a Real or OTC market, one of 17 currency pairs and an expiry from 10 seconds to 10 minutes, then run a multi-indicator analysis or scan every pair for the best setup. Also known as a trading signals dashboard or Telegram Mini App.">
+<meta name="theme-color" content="#070605">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070605;--card:#100e09;--card2:#17130a;--line:rgba(212,175,55,.24);--line2:rgba(212,175,55,.12);--gold:#d4af37;--gold2:#f3d98b;--gold3:#8a6d1c;--txt:#f4ebd2;--mut:#a09474;--up:#35d39a;--dn:#ff5b6b;--r:18px;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--txt);font-family:'Noto Sans Arabic','Segoe UI',Tahoma,sans-serif;line-height:1.6}
+body{min-height:100vh;background:radial-gradient(900px 420px at 50% -120px,rgba(212,175,55,.16),transparent 70%),repeating-linear-gradient(135deg,rgba(212,175,55,.018) 0 2px,transparent 2px 14px),var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.num{font-family:'Space Grotesk','Noto Sans Arabic',monospace;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.u{color:var(--up)}.d{color:var(--dn)}.mut{color:var(--mut)}
+#app{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{display:block;font-family:Cinzel,serif;font-weight:800;letter-spacing:.18em;font-size:19px;background:linear-gradient(180deg,#fff2b8,#d4af37 55%,#8a6d1c);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+.brand small{display:block;color:var(--mut);font-size:11px;letter-spacing:.02em}
+.st{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--mut)}
+.chip2{font:700 10.5px 'Space Grotesk';letter-spacing:.12em;padding:2px 9px;border-radius:99px;border:1px solid}
+.chip2.live{color:var(--up);border-color:rgba(53,211,154,.45);background:rgba(53,211,154,.08)}
+.chip2.demo{color:#ffb44d;border-color:rgba(255,180,77,.5);background:rgba(255,180,77,.1)}
+.banner{margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,180,77,.45);background:rgba(255,180,77,.08);color:#ffd9a0;font-size:12.5px}
+.banner:empty{display:none}.banner b{font-family:'Space Grotesk'}
+.lnk{color:var(--gold2);text-decoration:underline;font-size:inherit}
+.card{position:relative;margin:0 0 12px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:linear-gradient(180deg,#15120a,#0d0b07);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.45)}
+.card::before{content:"";position:absolute;inset:0 18px auto 18px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+.card.hint,.card.note{font-size:13px;color:var(--mut)}.card.note{border-style:dashed;padding:10px 12px}.card.err{color:#ffb3ba;border-color:rgba(255,91,107,.4)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:6px;border-radius:16px;border:1px solid var(--line);background:#0b0906}
+.seg button{padding:10px 0;border-radius:12px;font-weight:700;color:var(--mut);transition:.2s}
+.seg button.on{color:#16110a;background:linear-gradient(135deg,#f6e6a2,#d4af37 55%,#a98621);box-shadow:0 4px 14px rgba(212,175,55,.3)}
+.mini{font-size:12px;color:var(--mut)}.mini.center,.center{text-align:center}.mini b{color:var(--txt)}
+.pairc{padding-bottom:10px}
+.pairbtn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 10px;color:var(--gold2)}
+.pairbtn small{display:block;color:var(--mut);font-size:11px;text-align:start}.pname{font-size:22px;font-weight:700;color:var(--txt)}
+.pricebox{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 8px}
+.price{font-size:34px;font-weight:700;color:var(--gold2);letter-spacing:.01em;transition:color .25s}
+.price.fu{animation:fu .7s}.price.fd{animation:fd .7s}
+@keyframes fu{0%{color:var(--up);text-shadow:0 0 18px rgba(53,211,154,.6)}}@keyframes fd{0%{color:var(--dn);text-shadow:0 0 18px rgba(255,91,107,.6)}}
+.pricebox small{color:var(--mut);font-size:11px}
+.chart{display:block;width:100%;height:190px;direction:ltr;border-radius:12px;background:linear-gradient(180deg,rgba(212,175,55,.04),transparent)}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:11px;color:var(--mut)}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scroll-snap-type:x proximity;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-width:58px;padding:10px 0;border-radius:14px;border:1px solid var(--line);background:#0c0a06;color:var(--mut);font-weight:700;scroll-snap-align:center;transition:.2s}
+.chip.on{color:#17110a;background:linear-gradient(135deg,#f6e6a2,#d4af37 60%,#a98621);border-color:transparent;box-shadow:0 4px 14px rgba(212,175,55,.28)}
+.actions{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px}
+.btn{padding:13px 14px;border-radius:14px;font-weight:800;font-size:15px;transition:.2s}.btn:disabled{opacity:.55}
+.btn.gold{color:#17110a;background:linear-gradient(135deg,#f9eaaa,#d4af37 52%,#9c7a1b);box-shadow:0 8px 22px rgba(212,175,55,.28),inset 0 1px 0 rgba(255,255,255,.5);position:relative;overflow:hidden}
+.btn.gold::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:sh 3.6s infinite}
+@keyframes sh{60%,100%{transform:translateX(120%)}}
+.btn.ghost{border:1px solid var(--gold);color:var(--gold2);background:rgba(212,175,55,.05)}.btn.wide{width:100%}
+.mini-btn{padding:6px 12px;font-size:12px;border-radius:10px;border:1px solid var(--gold);color:var(--gold2)}
+.card.res{overflow:hidden}.res.u{border-color:rgba(53,211,154,.45)}.res.d{border-color:rgba(255,91,107,.45)}
+.res.isdemo .wm{position:absolute;inset:0;display:grid;place-items:center;font:800 64px 'Space Grotesk';letter-spacing:.2em;color:rgba(255,180,77,.07);transform:rotate(-14deg);pointer-events:none}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.vbig{display:flex;align-items:center;gap:12px}.vbig h3{margin:0;font-size:24px;line-height:1.25}.vbig p{margin:2px 0 0;font-size:12px;color:var(--mut);max-width:210px}
+.vbig svg{flex:0 0 auto;padding:10px;width:52px;height:52px;border-radius:16px;background:rgba(212,175,55,.1);color:var(--gold2)}
+.vbig.u svg{background:rgba(53,211,154,.14);color:var(--up)}.vbig.d svg{background:rgba(255,91,107,.14);color:var(--dn)}
+.vbig.u h3{color:var(--up)}.vbig.d h3{color:var(--dn)}.dn2{font:700 13px 'Space Grotesk';opacity:.8}
+.ring .rbg{fill:none;stroke:rgba(212,175,55,.14);stroke-width:7}.ring .rfg{fill:none;stroke:var(--gold);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .8s}
+.ring.u .rfg{stroke:var(--up)}.ring.d .rfg{stroke:var(--dn)}.ring .rtx{fill:var(--txt);font:700 22px 'Space Grotesk'}
+.gate{margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(212,175,55,.07);border:1px dashed var(--line);color:var(--gold2);font-size:13px}
+.trow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:10px 0;padding:10px;border-radius:14px;background:#0b0906;border:1px solid var(--line2);text-align:center}
+.trow small{display:block;color:var(--mut);font-size:11px}.trow b{font-size:17px}.trow.go{border-color:var(--gold);box-shadow:0 0 0 1px rgba(212,175,55,.25),0 0 22px rgba(212,175,55,.18)}.trow.go #cdTxt{color:var(--gold2)}
+.agree{margin:8px 0;font-size:13px;color:var(--mut);text-align:center}.agree b{color:var(--gold2)}
+.clist{display:grid;gap:9px;margin:10px 0}
+.crow .cl{display:flex;justify-content:space-between;font-size:13px}.crow .cl b{font-size:12.5px}.crow .n{color:var(--mut)}
+.cbar{height:5px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:3px}.cbar i{display:block;height:100%;border-radius:9px;background:var(--mut)}.cbar i.u{background:linear-gradient(90deg,#1f8f69,var(--up))}.cbar i.d{background:linear-gradient(90deg,#b13a47,var(--dn))}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.facts span{padding:3px 10px;border-radius:99px;border:1px solid var(--line2);font-size:11.5px;color:var(--mut);background:rgba(212,175,55,.04)}.facts b{color:var(--gold2)}
+.bt{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(212,175,55,.07),rgba(212,175,55,.02))}
+.bt h4{margin:0 0 8px;font-size:13px;color:var(--gold2)}.bt p{margin:0;font-size:12.5px}
+.btnum{display:flex;align-items:baseline;gap:10px}.btnum b{font-size:30px}.btnum span{color:var(--mut);font-size:12.5px}
+.meter{position:relative;height:9px;border-radius:9px;background:rgba(255,255,255,.07);margin:8px 0 4px}.meter i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:linear-gradient(90deg,var(--gold3),var(--gold))}.meter s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt);box-shadow:0 0 6px #fff}
+html[dir=rtl] .meter i{inset:0 0 0 auto}.mlab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut)}.warn{color:#ffb44d}
+.sug{display:flex;align-items:center;gap:12px;font-size:13px}.sug.go{display:block;border-color:var(--gold);box-shadow:0 0 26px rgba(212,175,55,.14)}
+.sugtop{display:flex;justify-content:space-between;align-items:center}.sugtop small{color:var(--gold2)}
+.sugmain{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:18px}.pill{padding:2px 10px;border-radius:99px;background:rgba(212,175,55,.14);color:var(--gold2);font-size:13px}
+.dirtag{padding:2px 10px;border-radius:8px;font:700 12.5px 'Space Grotesk'}.dirtag.u{background:rgba(53,211,154,.14);color:var(--up)}.dirtag.d{background:rgba(255,91,107,.14);color:var(--dn)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.sectitle{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.sectitle h3{margin:0;font-size:16px;color:var(--gold2)}.sectitle small{color:var(--mut)}
+.prog{height:4px;border-radius:9px;background:rgba(255,255,255,.06);margin-top:10px;overflow:hidden;opacity:0;transition:.3s}.prog.on{opacity:1}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold2));transition:width .25s}
+.slist{display:grid;gap:8px;margin-top:8px}
+.srow{display:block;width:100%;padding:11px 13px;border-radius:14px;border:1px solid var(--line2);background:#0d0b07;text-align:start}
+.srow.signal{border-color:rgba(212,175,55,.6);background:linear-gradient(180deg,rgba(212,175,55,.1),#0d0b07)}.srow.weak{border-color:rgba(160,148,116,.35)}.srow.dim{display:flex;justify-content:space-between;opacity:.55}
+.sr1,.sr2{display:flex;align-items:center;gap:10px}.sr1{justify-content:space-between}.px{color:var(--gold2)}.chg{font-size:12px}.sr2{margin-top:6px;font-size:13px;flex-wrap:wrap}.tg{font-size:11.5px;color:var(--mut)}.srow.signal .tg{color:var(--gold2)}
+.fld{display:block;margin:12px 0 4px}.fld>span{display:block;font-size:13px;color:var(--mut);margin-bottom:5px}
+input[type=number],input[type=url],input[type=text],input[type=password],select,.search{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0b0906;color:var(--txt);font:inherit}
+input[type=range]{width:100%;accent-color:var(--gold)}.chk{display:flex;gap:10px;align-items:center;margin:14px 0;font-size:13.5px}.chk input{accent-color:var(--gold);width:18px;height:18px}
+.txt{font-size:13px;color:#d7cdb0;margin:6px 0}.code{margin:8px 0;padding:10px;border-radius:12px;background:#080604;border:1px solid var(--line2);color:var(--gold2);font-size:11px;overflow:auto;white-space:pre;max-height:190px}
+.warnbox{border-color:rgba(255,180,77,.4)}.warnbox h3{margin:0 0 4px;color:#ffc67a;font-size:15px}
+.tabbar{position:fixed;inset:auto 0 0 0;display:flex;justify-content:center;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(7,6,5,.92) 30%);z-index:5}
+.tabbar>div{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:532px;padding:5px;border-radius:20px;border:1px solid var(--line);background:rgba(14,12,8,.94);backdrop-filter:blur(10px)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0;border-radius:15px;color:var(--mut);font-size:11.5px;font-weight:600}.tab.on{color:#17110a;background:linear-gradient(135deg,#f6e6a2,#d4af37 60%,#a98621)}
+#sheetWrap{position:fixed;inset:0;z-index:20;pointer-events:none}#sheetWrap.open{pointer-events:auto}.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;inset:auto 0 0 0;max-width:560px;margin:0 auto;max-height:82vh;display:flex;flex-direction:column;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;background:linear-gradient(180deg,#17130a,#0b0906);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:42px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 8px}.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheethead h3{margin:0;font-size:16px;color:var(--gold2)}.x{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);color:var(--mut)}
+.plist{overflow:auto;margin-top:10px;display:grid;gap:6px}.prow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line2);background:#0d0b07}.prow.on{border-color:var(--gold);background:rgba(212,175,55,.1)}.prow b{flex:1;text-align:start}.prow .px{font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.signal{background:var(--gold);box-shadow:0 0 8px var(--gold)}.dot.weak{background:#7a6f55}
+.foot{margin:18px 4px 0;text-align:center;font-size:11px;color:#7d7358}
+
+.owner{display:flex;align-items:center;gap:11px;padding:2px 2px 0}
+.avatar{position:relative;flex:0 0 auto;width:52px;height:52px;padding:2px;border-radius:50%;background:conic-gradient(from 210deg,#fff2b8,#d4af37 25%,#7a5f17 50%,#f3d98b 75%,#fff2b8);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 18px rgba(212,175,55,.35);animation:glow 3.8s ease-in-out infinite}
+.avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #0a0805;background:#0a0805}
+@keyframes glow{50%{box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 26px rgba(243,217,139,.55)}}
+.otext{display:flex;flex-direction:column;align-items:flex-start;direction:ltr;line-height:1.15}
+.otext b{font-family:Cinzel,serif;font-weight:800;font-size:15px;letter-spacing:.3em;margin-inline-end:-.3em;background:linear-gradient(180deg,#fff2b8,#d4af37 55%,#8a6d1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.otext small{margin-top:3px;font:600 8.5px 'Space Grotesk',sans-serif;letter-spacing:.32em;color:var(--mut)}
+.orule{flex:1;display:flex;align-items:center;gap:6px;min-width:20px}
+.orule::before{content:"";width:5px;height:5px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.orule i{flex:1;height:1px;background:linear-gradient(to left,transparent,rgba(212,175,55,.55))}
+
+.cau{margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(255,180,77,.07);border:1px dashed rgba(255,180,77,.4);color:#ffc67a;font-size:12.5px}.cau b{color:#ffd9a0}
+.jlogb{margin-top:8px}.jlogb.done{color:var(--up);border-color:rgba(53,211,154,.5)}
+.stop{border-color:rgba(255,91,107,.55);background:linear-gradient(180deg,#2a0f12,#150a0a)}.stop h3{color:#ff8a95}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.7;border:1px solid var(--line2);background:rgba(212,175,55,.05);color:#d7cdb0}
+.verdict.u{border-color:rgba(53,211,154,.45);background:rgba(53,211,154,.07)}.verdict.d{border-color:rgba(255,91,107,.5);background:rgba(255,91,107,.08);color:#ffc2c8}
+.jtiers{display:grid;gap:8px;margin:8px 0}.jtiers.two{grid-template-columns:1fr 1fr}.jt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:12px;border:1px solid var(--line2);background:#0b0906;font-size:13px}.jt b{font-size:17px}.jt small{color:var(--mut)}.jt b.u{color:var(--up)}.jt b.d{color:var(--dn)}
+.jlist{display:grid;gap:8px}.jrow{padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:#0d0b07}.jrow .sr1{flex-wrap:wrap;justify-content:flex-start}
+.jchip{margin-inline-start:auto;padding:2px 10px;border-radius:8px;font-size:12px;font-weight:700}.jchip.u{background:rgba(53,211,154,.14);color:var(--up)}.jchip.d{background:rgba(255,91,107,.14);color:var(--dn)}.jchip.n,.jchip.o{background:rgba(212,175,55,.12);color:var(--gold2)}
+.jbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.mini-btn.u{color:var(--up);border-color:rgba(53,211,154,.5)}.mini-btn.d{color:var(--dn);border-color:rgba(255,91,107,.5)}
+
+/* tap feedback */
+button,[data-act]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.chip,.tab,.mini-btn,.seg button,.srow,.prow,.pairbtn,.fchip,.xb,.toastb{position:relative;overflow:hidden;transition:transform .12s ease,filter .12s ease,box-shadow .25s ease,background .2s,border-color .2s}
+.btn:active,.chip:active,.tab:active,.mini-btn:active,.seg button:active,.srow:active,.prow:active,.pairbtn:active,.fchip:active,.xb:active,.toastb:active{transform:scale(.95);filter:brightness(1.3)}
+.rip{position:absolute;border-radius:50%;background:rgba(243,217,139,.5);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.flash{animation:flash .55s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(243,217,139,.85)}100%{box-shadow:0 0 0 14px rgba(243,217,139,0)}}
+/* scan extras */
+.sess{margin:4px 0 10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(212,175,55,.05);font-size:13px}.sess b{display:block;color:var(--gold2)}.sess small{display:block;margin-top:3px;color:var(--mut);font-size:11.5px;line-height:1.6}
+.sess.u{border-color:rgba(53,211,154,.4)}.sess.u b{color:var(--up)}.sess.d{border-color:rgba(255,180,77,.35)}.sess.d b{color:#ffc67a}
+.cnts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}.cn{padding:7px 4px;border-radius:12px;border:1px solid var(--line2);background:#0b0906;text-align:center;font-size:11px;color:var(--mut)}.cn b{display:block;font-size:18px;color:var(--txt)}.cn.g b{color:var(--gold2)}.cn.a b{color:var(--up)}.cn.z b{color:var(--mut)}
+.frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}.frow>small{width:100%;color:var(--mut);font-size:11.5px}
+.fchip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#0c0a06;color:var(--mut);font-size:12.5px;font-weight:700}
+.fchip.on{color:#17110a;background:linear-gradient(135deg,#f6e6a2,#d4af37 60%,#a98621);border-color:transparent}
+.sw{display:block}.xrow{display:flex;gap:6px;flex-wrap:wrap;padding:6px 4px 2px}
+.xb{padding:3px 9px;border-radius:99px;border:1px solid var(--line2);background:#0b0906;font-size:11.5px;color:var(--mut)}.xb.u{color:var(--up)}.xb.d{color:var(--dn)}.xb.wt{opacity:.55}
+.xb.ga{border-color:rgba(53,211,154,.55)}.xb.sg{border-color:var(--gold);background:rgba(212,175,55,.14);box-shadow:0 0 10px rgba(212,175,55,.25)}
+#toast{position:fixed;inset:calc(10px + env(safe-area-inset-top)) 12px auto 12px;z-index:30;display:flex;justify-content:center;pointer-events:none;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#toast.on{transform:none;pointer-events:auto}
+.toastb{padding:11px 16px;border-radius:16px;border:1px solid var(--gold);background:rgba(20,16,8,.96);color:var(--txt);font-size:13.5px;box-shadow:0 12px 34px rgba(0,0,0,.6),0 0 24px rgba(212,175,55,.25);max-width:520px}
+
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}.chk.pg{margin:0;padding:6px 4px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="owner" aria-label="PROFESSOR">
+    <span class="avatar"><img src="data:image/jpeg;base64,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" alt="" width="46" height="46"></span>
+    <span class="otext"><b>PROFESSOR</b><small>GOLD ROBOT KRD</small></span>
+    <span class="orule"><i></i></span>
+  </div>
+  <header class="top">
+    <div class="brand"><div><small>شیکاری بازاڕی Real و OTC</small></div></div>
+    <div class="st"><span id="feedChip" class="chip2 live">LIVE</span><span id="clock" class="num">--:--:--</span></div>
+  </header>
+  <div id="banner"></div>
+  <main id="view"></main>
+  <p class="foot">ئامرازی شیکارییە، ئامۆژگاری دارایی نییە. هیچ قازانجێک گەرەنتی ناکرێت.</p>
+</div>
+<nav class="tabbar"><div>
+  <button class="tab on" data-act="tab" data-v="analyze"><span id="i1"></span>شیکاری</button>
+  <button class="tab" data-act="tab" data-v="scan"><span id="i2"></span>سکان</button>
+  <button class="tab" data-act="tab" data-v="journal"><span id="i4"></span>ژورنال</button>
+  <button class="tab" data-act="tab" data-v="settings"><span id="i3"></span>ڕێکخستن</button>
+</div></nav>
+<div id="toast"></div>
+<div id="sheetWrap"></div>
+<script>
+/* =====================================================================
+   AURUM ENGINE — indicators, confluence scoring, self back-test
+   (no RSI anywhere; short-expiry oriented)
+   ===================================================================== */
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sgn = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
+
+function EMA(a, p) {
+  const k = 2 / (p + 1), o = new Float64Array(a.length);
+  let v = a[0];
+  for (let i = 0; i < a.length; i++) { v = i ? a[i] * k + v * (1 - k) : a[0]; o[i] = v; }
+  return o;
+}
+
+function BBANDS(c, p, m) {
+  const n = c.length, mid = new Float64Array(n).fill(NaN), up = new Float64Array(n).fill(NaN),
+        lo = new Float64Array(n).fill(NaN), pb = new Float64Array(n).fill(NaN);
+  for (let i = p - 1; i < n; i++) {
+    let s = 0; for (let j = i - p + 1; j <= i; j++) s += c[j];
+    const mu = s / p; let v = 0;
+    for (let j = i - p + 1; j <= i; j++) v += (c[j] - mu) * (c[j] - mu);
+    const sd = Math.sqrt(v / p);
+    mid[i] = mu; up[i] = mu + m * sd; lo[i] = mu - m * sd;
+    pb[i] = up[i] > lo[i] ? (c[i] - lo[i]) / (up[i] - lo[i]) : 0.5;
+  }
+  return { mid, up, lo, pb };
+}
+
+function trueRange(h, l, c) {
+  const n = c.length, tr = new Float64Array(n);
+  for (let i = 0; i < n; i++)
+    tr[i] = i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : h[i] - l[i];
+  return tr;
+}
+
+function wilder(arr, p, start) { // Wilder smoothing, first value at index start+p-1 = mean
+  const n = arr.length, o = new Float64Array(n).fill(NaN);
+  let s = 0;
+  for (let i = start; i < n; i++) {
+    if (i < start + p) { s += arr[i]; if (i === start + p - 1) o[i] = s / p; }
+    else o[i] = (o[i - 1] * (p - 1) + arr[i]) / p;
+  }
+  return o;
+}
+
+function ADX(h, l, c, p) {
+  const n = c.length, pdm = new Float64Array(n), mdm = new Float64Array(n), tr = trueRange(h, l, c);
+  for (let i = 1; i < n; i++) {
+    const up = h[i] - h[i - 1], dn = l[i - 1] - l[i];
+    pdm[i] = up > dn && up > 0 ? up : 0;
+    mdm[i] = dn > up && dn > 0 ? dn : 0;
+  }
+  const sTR = wilder(tr, p, 1), sP = wilder(pdm, p, 1), sM = wilder(mdm, p, 1);
+  const pdi = new Float64Array(n).fill(NaN), mdi = new Float64Array(n).fill(NaN), dx = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    if (sTR[i] > 0) {
+      pdi[i] = 100 * sP[i] / sTR[i]; mdi[i] = 100 * sM[i] / sTR[i];
+      const d = pdi[i] + mdi[i];
+      dx[i] = d > 0 ? 100 * Math.abs(pdi[i] - mdi[i]) / d : 0;
+    }
+  }
+  // ADX = Wilder smoothing of DX (first valid dx index = p)
+  const adx = new Float64Array(n).fill(NaN);
+  let s = 0, cnt = 0;
+  for (let i = p; i < n; i++) {
+    if (isNaN(dx[i])) continue;
+    if (cnt < p) { s += dx[i]; cnt++; if (cnt === p) adx[i] = s / p; }
+    else adx[i] = (adx[i - 1] * (p - 1) + dx[i]) / p;
+  }
+  return { adx, pdi, mdi };
+}
+
+/* --- aggregate 1m candles into N-minute candles --- */
+function toTF(c1, tfMin) {
+  if (tfMin === 1) return c1.slice();
+  const out = [], sec = tfMin * 60;
+  let cur = null;
+  for (const k of c1) {
+    const b = Math.floor(k.t / sec) * sec;
+    if (!cur || cur.t !== b) { cur = { t: b, o: k.o, h: k.h, l: k.l, c: k.c }; out.push(cur); }
+    else { cur.h = Math.max(cur.h, k.h); cur.l = Math.min(cur.l, k.l); cur.c = k.c; }
+  }
+  return out;
+}
+
+/* --- build indicator pack over CLOSED candles --- */
+function buildPack(candles, htf) {
+  const n = candles.length;
+  const t = new Float64Array(n), o = new Float64Array(n), h = new Float64Array(n), l = new Float64Array(n), c = new Float64Array(n);
+  candles.forEach((k, i) => { t[i] = k.t; o[i] = k.o; h[i] = k.h; l[i] = k.l; c[i] = k.c; });
+  const e9 = EMA(c, 9), e21 = EMA(c, 21), e50 = EMA(c, 50);
+  const hf = EMA(c, htf.f), hs = EMA(c, htf.s);
+  const e12 = EMA(c, 12), e26 = EMA(c, 26);
+  const macd = new Float64Array(n); for (let i = 0; i < n; i++) macd[i] = e12[i] - e26[i];
+  const sig = EMA(macd, 9), hist = new Float64Array(n); for (let i = 0; i < n; i++) hist[i] = macd[i] - sig[i];
+  const tr = trueRange(h, l, c), atr = wilder(tr, 14, 1);
+  const bb = BBANDS(c, 20, 2);
+  const ad = ADX(h, l, c, 14);
+  const pivH = new Uint8Array(n), pivL = new Uint8Array(n);
+  for (let i = 2; i < n - 2; i++) {
+    if (h[i] > h[i - 1] && h[i] > h[i - 2] && h[i] > h[i + 1] && h[i] > h[i + 2]) pivH[i] = 1;
+    if (l[i] < l[i - 1] && l[i] < l[i - 2] && l[i] < l[i + 1] && l[i] < l[i + 2]) pivL[i] = 1;
+  }
+  const warm = Math.max(htf.s, 60);
+  return { n, t, o, h, l, c, e9, e21, e50, hf, hs, hist, atr, bb, adx: ad.adx, pdi: ad.pdi, mdi: ad.mdi, pivH, pivL, warm };
+}
+
+/* --- nearest support / resistance known at bar i (pivots confirmed 2 bars later) --- */
+function srAt(X, i, a) {
+  const price = X.c[i];
+  let R = Infinity, S = -Infinity;
+  for (let p = i - 2; p >= Math.max(2, i - 160); p--) {
+    if (X.pivH[p]) { const v = X.h[p]; if (v >= price - 0.3 * a && v < R) R = v; }
+    if (X.pivL[p]) { const v = X.l[p]; if (v <= price + 0.3 * a && v > S) S = v; }
+  }
+  return { R: isFinite(R) ? R : NaN, S: isFinite(S) ? S : NaN };
+}
+
+function candlePattern(X, i, a) {
+  const o = X.o[i], h = X.h[i], l = X.l[i], c = X.c[i];
+  const body = Math.abs(c - o), rng = h - l, upW = h - Math.max(o, c), loW = Math.min(o, c) - l;
+  const po = X.o[i - 1], pc = X.c[i - 1], pbody = Math.abs(pc - po);
+  if (pc < po && c > o && c >= po && o <= pc && body > pbody) return { d: 1, name: 'bullEngulf', rev: true };
+  if (pc > po && c < o && c <= po && o >= pc && body > pbody) return { d: -1, name: 'bearEngulf', rev: true };
+  if (rng > 0 && loW >= 2 * body && loW >= 0.55 * rng && upW <= 0.25 * rng) return { d: 0.9, name: 'bullPin', rev: true };
+  if (rng > 0 && upW >= 2 * body && upW >= 0.55 * rng && loW <= 0.25 * rng) return { d: -0.9, name: 'bearPin', rev: true };
+  if (rng >= a && body >= 0.7 * rng) return c > o ? { d: 0.55, name: 'bullMomentum', rev: false } : { d: -0.55, name: 'bearMomentum', rev: false };
+  return { d: 0, name: '', rev: false };
+}
+
+const WEIGHTS = { htf: 20, base: 15, macd: 12, bb: 18, candle: 15, sr: 12, micro: 8 };
+const FLAT_T = 1.65;      // |t| below this = the pair shows no measurable continue/reverse habit -> stay out
+const LEAN_MIN = 30;   // below this strength no direction is shown at all
+const STR_REV = 1.1, STR_CON = 0.7;   // strength calibration per mode: reversal leaders are sparse (bands/patterns), trend leaders are dense (EMAs) — scaled so ~top 10% of eligible bars clear the default threshold
+
+/* --- the series' OWN recent habit, matched to the trade being asked about (k bars long):
+       after a k-bar move, does the following k-bar trade CONTINUE (+) or REVERSE (-)?
+       entry = open of the next bar, expiry = close k bars later (same as the back-test).
+       uses only outcomes already known at the close of bar i (no look-ahead).
+       t = overlap-adjusted t-statistic of that correlation --- */
+function character(X, i, k) {
+  const m = k, L = 240 * k, lo = Math.max(m, i - L);
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+  for (let j = lo; j + k <= i; j++) {
+    const aj = X.atr[j];
+    if (!(aj > 0)) continue;
+    const x = (X.c[j] - X.c[j - m]) / aj, y = (X.c[j + k] - X.o[j + 1]) / aj;
+    n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+  }
+  if (n < 80) return { rho: 0, t: 0, n };
+  const mx = sx / n, my = sy / n, vx = sxx / n - mx * mx, vy = syy / n - my * my;
+  if (!(vx > 0 && vy > 0)) return { rho: 0, t: 0, n };
+  const rho = (sxy / n - mx * my) / Math.sqrt(vx * vy);
+  return { rho, t: rho * Math.sqrt(n / k), n };
+}
+
+/* --- core: evaluate confluence at closed-bar index i ---
+   Strategy (evidence-based, see notes): short-horizon FX is not a trending market by default, and trend-following
+   on 1–5 min bars has no solid evidence. So the engine first asks the data which habit the pair has right now
+   (continue vs reverse). Trend components only matter when the pair is in "continue" mode; band-extreme / rejection
+   components lead when it is in "reverse" mode; if neither habit is measurable the answer is WAIT. */
+function signalAt(X, i, P) {
+  if (i < X.warm || i >= X.n) return null;
+  const a = X.atr[i], A = X.adx[i];
+  if (!(a > 0) || isNaN(A)) return null;
+  const c = X.c, h = X.h, l = X.l;
+  const regime = A >= 23 ? 'trend' : (A < 18 ? 'range' : 'mixed');
+  const K = Math.max(1, P.k | 0 || 1), chr = character(X, i, K);
+  const ch = clamp(chr.t / 3, -1, 1), reversal = ch < 0, ach = Math.abs(ch);
+  const gM = reversal ? 1 - 0.8 * ach : 1 + 0.8 * ach;           // weight of the trend-following group
+
+  // 1) higher-timeframe trend proxy (slow EMAs on the same series)
+  const d1 = clamp((X.hf[i] - X.hs[i]) / a / 1.5, -1, 1) * 0.7 + clamp((X.hf[i] - X.hf[i - 5]) / a / 0.5, -1, 1) * 0.3;
+  // 2) base trend alignment 9/21/50
+  const d2 = (X.e9[i] > X.e21[i] ? 0.4 : -0.4) + (X.e21[i] > X.e50[i] ? 0.4 : -0.4) +
+             clamp((X.e21[i] - X.e21[i - 3]) / a / 0.3, -1, 1) * 0.2;
+  // 3) MACD histogram level + acceleration
+  const d3 = clamp(X.hist[i] / (a * 0.15), -1, 1) * 0.6 + (X.hist[i] > X.hist[i - 1] ? 0.4 : -0.4);
+  // 4) Bollinger behaviour — reversal mode: fade the band extreme (and the re-entry); continue mode: ride the trend side
+  const pb = X.bb.pb[i], pbPrev = X.bb.pb[i - 1];
+  const tdir = sgn(d1 * 0.5 + d2 * 0.5);
+  const trendBB = () => {
+    const pbT = tdir > 0 ? pb : 1 - pb;
+    return tdir * clamp(1 - Math.abs(pbT - 0.72) / 0.6, -0.2, 1);
+  };
+  const rangeBB = () => {
+    let v = clamp((0.5 - pb) * 2.2, -1, 1);
+    if (pbPrev < 0 && c[i] > X.bb.lo[i]) v = Math.min(1, Math.abs(v) * 1.2);           // pierced low, closed back inside
+    if (pbPrev > 1 && c[i] < X.bb.up[i]) v = -Math.min(1, Math.abs(v) * 1.2);          // pierced high, closed back inside
+    return v;
+  };
+  const d4 = reversal ? rangeBB() : trendBB();
+  // 5) candle pattern with context
+  const cp = candlePattern(X, i, a);
+  let d5 = cp.d;
+  if (cp.d !== 0) {
+    if (cp.rev) d5 *= reversal ? (((cp.d > 0 && pb < 0.45) || (cp.d < 0 && pb > 0.55)) ? 1.15 : 0.8) : 0.5;
+    else d5 *= reversal ? -0.5 : 1;                       // a big thrust candle: continues in continue-mode, is faded in reverse-mode
+  }
+  d5 = clamp(d5, -1, 1);
+  // 6) support / resistance reaction
+  const { R, S } = srAt(X, i, a);
+  let d6 = 0, srNote = '';
+  const rng = Math.max(h[i] - l[i], 1e-12);
+  if (!isNaN(S) && l[i] <= S + 0.25 * a && c[i] > S) { d6 = ((Math.min(X.o[i], c[i]) - l[i]) / rng >= 0.4) ? 1 : 0.6; srNote = 'supBounce'; }
+  else if (!isNaN(R) && h[i] >= R - 0.25 * a && c[i] < R) { d6 = -(((h[i] - Math.max(X.o[i], c[i])) / rng >= 0.4) ? 1 : 0.6); srNote = 'resReject'; }
+  else if (!isNaN(R) && c[i] > R + 0.15 * a && c[i - 1] <= R) { d6 = 0.8; srNote = 'breakUp'; }
+  else if (!isNaN(S) && c[i] < S - 0.15 * a && c[i - 1] >= S) { d6 = -0.8; srNote = 'breakDown'; }
+  if (d6 !== 0) {
+    const isBreak = srNote === 'breakUp' || srNote === 'breakDown';
+    d6 *= isBreak ? (reversal ? 0.3 : 1) : (reversal ? 1.1 : 0.4);
+  }
+  d6 = clamp(d6, -1, 1);
+  // 7) micro move over the trade length (in ATRs): followed in continue-mode, faded in reverse-mode.
+  //    This is the component that IS the measured habit, so it gets the biggest say when the habit is clear.
+  const roc3 = (c[i] - c[i - K]) / a;
+  const d7 = clamp(roc3 / (1.2 * Math.sqrt(K)), -1, 1) * (reversal ? -1 : 1);
+
+  const w = {
+    htf: WEIGHTS.htf * gM, base: WEIGHTS.base * gM, macd: WEIGHTS.macd * gM,
+    bb: WEIGHTS.bb * (0.6 + 0.8 * ach), candle: WEIGHTS.candle, sr: WEIGHTS.sr,
+    micro: 30 * ach,
+  };
+  const list = [
+    { key: 'htf', d: d1, w: w.htf }, { key: 'base', d: d2, w: w.base }, { key: 'macd', d: d3, w: w.macd },
+    { key: 'bb', d: d4, w: w.bb }, { key: 'candle', d: d5, w: w.candle }, { key: 'sr', d: d6, w: w.sr },
+    { key: 'micro', d: d7, w: w.micro },
+  ];
+  // agreement is counted among the components that lead in the current mode (4 of them)
+  const lead = reversal ? ['bb', 'candle', 'sr', 'micro'] : ['htf', 'base', 'macd', 'micro'];
+  let num = 0, den = 0;
+  for (const k of list) { num += k.d * k.w; den += lead.includes(k.key) ? k.w : 0.3 * k.w; }  // leaders define the scale, the rest only nudge
+  const score = 100 * num / den;
+  const strength = clamp(Math.abs(score) * P.scale * (reversal ? STR_REV : STR_CON), 0, 100);
+  const dir0 = sgn(score);
+  const nAct = lead.length;
+  const agree = list.filter(k => lead.includes(k.key) && Math.abs(k.d) >= 0.25 && sgn(k.d) === dir0).length;
+
+  // gates: only two HARD blocks (dead market / news-spike candle) and "no lean at all" (strength under LEAN_MIN).
+  // Everything else is a SOFT caution: the direction is still shown, but graded B instead of A and the reasons are listed.
+  let gate = null;
+  let sumA = 0, cntA = 0;
+  for (let j = Math.max(0, i - 100); j <= i; j++) if (X.atr[j] > 0) { sumA += X.atr[j]; cntA++; }
+  const atrRatio = cntA ? a / (sumA / cntA) : 1;
+  if (atrRatio < 0.6) gate = 'dead';
+  else if ((h[i] - l[i]) > 3.2 * a) gate = 'spike';
+  else if (dir0 === 0 || strength < LEAN_MIN) gate = 'low';
+  const soft = [];
+  if (!gate) {
+    if (Math.abs(chr.t) < FLAT_T) soft.push('flat');
+    if (regime === 'trend' && sgn(d1) === -dir0 && Math.abs(d1) > 0.6) soft.push('htf');
+    if (agree < 3) soft.push('agree');
+    if (strength < P.thr) soft.push('weak');
+  }
+  const grade = gate ? null : (soft.length ? 'B' : 'A');
+
+  return {
+    i, dir: gate ? 0 : dir0, rawDir: dir0, score, strength, agree, nAct, regime, gate, grade, soft, list, mode: reversal ? 'reverse' : 'continue',
+    info: { adx: A, pb, atr: a, atrRatio, pattern: cp.name, sr: srNote, R, S, roc3, rho: chr.rho, t: chr.t },
+  };
+}
+
+/* --- direction series (computed once per base series, reused for every expiry).
+       The returned array holds the STRICT (grade A) directions; its .all property holds every lean (A + B). --- */
+function dirsOf(X, P) {
+  const d = new Int8Array(X.n), all = new Int8Array(X.n);
+  for (let i = X.warm; i < X.n; i++) { const s = signalAt(X, i, P); if (s) { all[i] = s.dir; d[i] = s.grade === 'A' ? s.dir : 0; } }
+  d.all = all;
+  return d;
+}
+
+/* --- walk-forward self test on the same data: non-overlapping trades.
+       entry = open of bar i+1, expiry = close of bar i+k (k bars long) --- */
+function backtest(X, dirs, k, tfSec) {
+  let wins = 0, n = 0, last = -1e9;
+  for (let i = X.warm + 1; i < X.n - k - 1; i++) {
+    if (!dirs[i] || i < last + k) continue;
+    if (X.t[i + 1] - X.t[i] > tfSec * 3) continue;                      // session gap
+    if (X.t[i + k] - X.t[i + 1] > (k - 1) * tfSec * 1.6 + 1) continue;  // gap inside trade
+    const diff = X.c[i + k] - X.o[i + 1];
+    if (diff === 0) continue;
+    last = i; n++;
+    if (sgn(diff) === dirs[i]) wins++;
+  }
+  return { n, wins, hit: n ? wins / n : NaN };
+}
+
+/* --- ranking helpers --- */
+const breakEven = payoutPct => 100 / (100 + payoutPct);
+function evPer100(hit, payoutPct) { return hit * payoutPct - (1 - hit) * 100; }
+
+/* lower bound of the Wilson score interval for wins/n (z = 1.28 ~ one-sided 90%) */
+function wilsonLo(w, n, z) {
+  if (!n) return 0;
+  const p = w / n, z2 = z * z;
+  return (p + z2 / (2 * n) - z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+}
+const MIN_TRADES = 30, WILSON_Z = 1.64;   // stricter than before: with ~100 pair×expiry candidates a looser bar would "validate" some by pure luck
+
+/* verdict tiers: signal (validated) / weak (unvalidated) / wait.
+   "signal" needs the LOWER bound of the back-test hit rate to clear break-even — a lucky 12-trade streak is not enough. */
+function classify(sig, bt, payoutPct, ultra) {
+  if (!sig || !sig.dir) return 'wait';
+  if (ultra) return 'weak';
+  const be = breakEven(payoutPct);
+  if (bt && bt.n >= MIN_TRADES && wilsonLo(bt.wins, bt.n, WILSON_Z) >= be) return 'signal';
+  return 'weak';
+}
+
+/* =====================================================================
+   CONFIG — edit PAIRS / EXPIRIES freely
+   ===================================================================== */
+const mkPair = (a, b, bn) => ({
+  id: a + b, a, b, n: a + '/' + b, y: a + b + '=X',
+  dp: (b === 'JPY' || a === 'JPY') ? 3 : 5, bn: bn || null,
+});
+// 17 forex pairs (no crypto, no GBP, no NZD — those are not offered on the user's Pocket Option). bn = Binance 24/7 reference symbols [numerator, denominator|null], used only for OTC on weekends.
+const ALLPAIRS = [
+  mkPair('EUR', 'USD', ['EURUSDT', null]), mkPair('USD', 'JPY'), mkPair('AUD', 'USD', ['AUDUSDT', null]),
+  mkPair('USD', 'CAD'), mkPair('USD', 'CHF'),
+  mkPair('EUR', 'JPY'), mkPair('AUD', 'JPY'), mkPair('EUR', 'AUD', ['EURUSDT', 'AUDUSDT']), mkPair('EUR', 'CAD'), mkPair('EUR', 'CHF'),
+  mkPair('AUD', 'CAD'), mkPair('CAD', 'JPY'), mkPair('CHF', 'JPY'),
+  mkPair('AUD', 'CHF'), mkPair('CAD', 'CHF'), mkPair('USD', 'SGD'), mkPair('USD', 'CNH'),
+];
+const PAIRS = ALLPAIRS.slice();   // the pairs the user has switched on (Settings → "جووتەکانی من"); see applyHidden()
+// removed pairs are kept only so that old journal entries still show a proper name
+const LEGACY = ['GBPUSD', 'EURGBP', 'GBPJPY', 'GBPAUD', 'GBPCAD', 'GBPCHF', 'NZDUSD', 'AUDNZD', 'EURNZD', 'NZDJPY'].map(id => mkPair(id.slice(0, 3), id.slice(3)));
+const PAIR = id => PAIRS.find(p => p.id === id) || ALLPAIRS.find(p => p.id === id) || LEGACY.find(p => p.id === id) || PAIRS[0];
+function applyHidden() {
+  const h = (typeof SET !== 'undefined' && Array.isArray(SET.hidden)) ? SET.hidden : [];
+  PAIRS.length = 0; ALLPAIRS.forEach(p => { if (!h.includes(p.id)) PAIRS.push(p); });
+  if (!PAIRS.length) PAIRS.push(ALLPAIRS[0]);
+}
+
+// s = seconds, base = candle size (minutes) used for analysis, k = trade length in base candles, htf = slow-trend EMA lengths
+const H1 = { f: 60, s: 150 }, H5 = { f: 24, s: 60 };
+const EXPIRIES = [
+  { s: 10, label: '10s', base: 1, k: 0, htf: H1, ultra: true },
+  { s: 15, label: '15s', base: 1, k: 0, htf: H1, ultra: true },
+  { s: 30, label: '30s', base: 1, k: 0, htf: H1, ultra: true },
+  { s: 60, label: '1m', base: 1, k: 1, htf: H1 },
+  { s: 120, label: '2m', base: 1, k: 2, htf: H1 },
+  { s: 180, label: '3m', base: 1, k: 3, htf: H1 },
+  { s: 300, label: '5m', base: 5, k: 1, htf: H5 },
+  { s: 600, label: '10m', base: 5, k: 2, htf: H5 },
+];
+const EXP = s => EXPIRIES.find(e => e.s === s) || EXPIRIES[3];
+
+/* =====================================================================
+   SETTINGS (localStorage is optional — works without it)
+   ===================================================================== */
+const DEF = { payout: 92, thr: 60, proxy: '', feed: 'auto', autoRe: true, autoScan: false, alertOn: false, hidden: [], mode: 'real', pair: 'EURUSD', exp: 60, otcUrl: '', otcKey: '' };
+let SET = { ...DEF };
+try { Object.assign(SET, JSON.parse(localStorage.getItem('aurum.set') || '{}')); } catch (e) {}
+if (!Array.isArray(SET.hidden)) SET.hidden = [];
+applyHidden();
+if (!PAIRS.some(p => p.id === SET.pair)) SET.pair = PAIRS[0].id;   // a saved pair that no longer exists / is switched off (e.g. GBP, NZD) → first pair
+const saveSet = () => { try { localStorage.setItem('aurum.set', JSON.stringify(SET)); } catch (e) {} };
+const PRM = () => ({ scale: 1.0, thr: SET.thr });
+
+/* =====================================================================
+   DATA LAYER
+   ===================================================================== */
+const nowSec = () => Date.now() / 1000;
+const FEED = { liveOK: false, demo: false, reason: '', lastGood: '' };
+
+function fxClosedNow() {           // FX weekend window (approx.): Fri 22:00 UTC → Sun 22:00 UTC
+  const d = new Date(), wd = d.getUTCDay(), h = d.getUTCHours();
+  return wd === 6 || (wd === 5 && h >= 22) || (wd === 0 && h < 22);
+}
+
+async function fetchText(url, ms) {
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.text();
+  } finally { clearTimeout(to); }
+}
+
+function routes(u) {
+  const r = [];
+  if (SET.proxy) r.push({ id: 'own', url: SET.proxy + encodeURIComponent(u) });
+  r.push({ id: 'direct', url: u });
+  r.push({ id: 'ao', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) });
+  r.push({ id: 'cp', url: 'https://corsproxy.io/?url=' + encodeURIComponent(u) });
+  r.push({ id: 'ct', url: 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u) });
+  const pref = FEED.lastGood || (SET.proxy ? 'own' : '');
+  return r.sort((a, b) => (b.id === pref) - (a.id === pref));
+}
+async function viaRoutes(u, parse) {
+  let err;
+  for (const r of routes(u)) {
+    try {
+      const out = parse(JSON.parse(await fetchText(r.url, 9000)));
+      if (out) { FEED.lastGood = r.id; return out; }
+    } catch (e) { err = e; }
+  }
+  throw err || new Error('all routes failed');
+}
+
+function parseYahoo(j) {
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!r || !r.meta) return null;
+  const out = [];
+  if (r.timestamp && r.indicators && r.indicators.quote && r.indicators.quote[0]) {
+    const q = r.indicators.quote[0];
+    for (let i = 0; i < r.timestamp.length; i++) {
+      const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];
+      if (o == null || h == null || l == null || c == null) continue;
+      out.push({ t: r.timestamp[i], o, h: Math.max(h, o, c), l: Math.min(l, o, c), c });
+    }
+    // Yahoo's free FX feed often returns flat 1-min bars (open = high = low = close).
+    // In that case rebuild bodies/wicks the usual FX way: open = previous close.
+    let flat = 0;
+    for (const k of out) if (k.h === k.l) flat++;
+    if (out.length && flat / out.length >= 0.2) {
+      for (let i = 1; i < out.length; i++) {
+        const k = out[i], pv = out[i - 1];
+        if (k.t - pv.t > 180) continue;                       // keep real gaps (session open)
+        k.o = pv.c; k.h = Math.max(k.h, k.o, k.c); k.l = Math.min(k.l, k.o, k.c);
+      }
+    }
+  }
+  return { candles: out, price: r.meta.regularMarketPrice, ptime: r.meta.regularMarketTime };
+}
+const YH = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+// Remove the price jump created by a session gap (weekend / holiday) so indicators are not corrupted:
+// every candle before a gap is re-based multiplicatively so that it lines up with the first candle after it.
+function bridgeGaps(cs) {
+  const n = cs.length; let f = 1;
+  const prevC = new Array(n);
+  for (let i = 0; i < n; i++) prevC[i] = cs[i].c;
+  for (let i = n - 1; i >= 0; i--) {
+    const k = cs[i];
+    if (f !== 1) { k.o *= f; k.h *= f; k.l *= f; k.c *= f; }
+    if (i > 0 && k.t - cs[i - 1].t > 7200) { const pc = prevC[i - 1]; if (pc > 0) f = k.o / pc; }
+  }
+  return cs;
+}
+const MIN_1M_FOR_5M = 640;   // 5m/10m analysis needs ~100 five-minute bars (≈500 one-minute bars) of history
+async function yahooCandles(p) {
+  const t = Math.floor(nowSec());
+  let r = null;
+  if (!fxClosedNow()) { try { r = await viaRoutes(`${YH}${p.y}?interval=1m&period1=${t - 36 * 3600}&period2=${t + 120}&includePrePost=false`, parseYahoo); } catch (e) { r = null; } }
+  if (!r || r.candles.length < MIN_1M_FOR_5M) {   // weekend/holiday, or just after the weekly open (too little history for the 5m/10m tabs) → ask for the last 5 days
+    let r5 = null;
+    try { r5 = await viaRoutes(`${YH}${p.y}?interval=1m&range=5d&includePrePost=false`, parseYahoo); } catch (e) { r5 = null; }
+    if (r5 && r5.candles.length >= 30 && (!r || r5.candles.length > r.candles.length)) r = r5;
+  }
+  if (!r || r.candles.length < 30) throw new Error('not enough candles');
+  if (r.candles.length > 2200) r.candles = r.candles.slice(-2200);
+  bridgeGaps(r.candles);
+  return r;
+}
+async function yahooPrice(p) {
+  const r = await viaRoutes(`${YH}${p.y}?interval=1d&range=1d`, parseYahoo);
+  return { price: r.price, ptime: r.ptime };
+}
+
+async function binKlines(sym) {
+  let err;
+  for (const host of ['https://api.binance.com', 'https://data-api.binance.vision']) {
+    try {
+      const arr = JSON.parse(await fetchText(`${host}/api/v3/klines?symbol=${sym}&interval=1m&limit=1000`, 9000));
+      if (Array.isArray(arr) && arr.length) return arr.map(k => ({ t: Math.floor(k[0] / 1000), o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+    } catch (e) { err = e; }
+  }
+  throw err || new Error('binance failed');
+}
+async function binCandles(p) {
+  const [num, den] = p.bn;
+  const A = await binKlines(num);
+  if (!den) return { candles: A, price: A[A.length - 1].c };
+  const B = await binKlines(den), mb = new Map(B.map(k => [k.t, k])), out = [];
+  for (const a of A) {
+    const b = mb.get(a.t); if (!b) continue;
+    const o = a.o / b.o, c = a.c / b.c, h = Math.max(o, c, a.h / b.l), l = Math.min(o, c, a.l / b.h);
+    out.push({ t: a.t, o, h: Math.min(h, Math.max(o, c) * 1.002), l: Math.max(l, Math.min(o, c) * 0.998), c });
+  }
+  return { candles: out, price: out.length ? out[out.length - 1].c : NaN };
+}
+async function binPrice(p) {
+  const get = async s => +JSON.parse(await fetchText(`https://api.binance.com/api/v3/ticker/price?symbol=${s}`, 7000)).price;
+  const a = await get(p.bn[0]);
+  return { price: p.bn[1] ? a / await get(p.bn[1]) : a };
+}
+
+/* ---------- DEMO feed: deterministic simulated prices (NOT real) ---------- */
+const DEMO_BASE = { EURUSD: 1.085, USDJPY: 150.2, AUDUSD: 0.655, USDCAD: 1.355, USDCHF: 0.88,
+  EURJPY: 163, AUDJPY: 98.4, EURAUD: 1.656, EURCAD: 1.47, EURCHF: 0.955,
+  AUDCAD: 0.888, CADJPY: 110.8, CHFJPY: 170.6,
+  AUDCHF: 0.576, CADCHF: 0.649, USDSGD: 1.34, USDCNH: 7.2 };
+function hash32(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296; }
+function demoPriceAt(pi, ts) {
+  const m = ts / 60, ph = pi * 1.7 + 0.3;
+  const wave = Math.sin(m / 47 + ph) * 0.0016 + Math.sin(m / 19 + ph * 2) * 0.0009 + Math.sin(m / 7.3 + ph * 3) * 0.0004 + Math.sin(m / 2.6 + ph) * 0.00015;
+  const noise = (hash32(Math.floor(ts / 4) * 131 + pi * 7919) - 0.5) * 0.00045;
+  return DEMO_BASE[PAIRS[pi].id] * (1 + wave + noise);
+}
+function demoSeries(p, nMin = 900) {
+  const pi = PAIRS.indexOf(p), now = nowSec(), cur = Math.floor(now / 60) * 60, out = [];
+  for (let t = cur - (nMin - 1) * 60; t <= cur; t += 60) {
+    let o = 0, h = -1e9, l = 1e9, c = 0;
+    for (let j = 0; j < 15; j++) {
+      const ts = t + j * 4; if (ts > now) break;
+      const v = demoPriceAt(pi, ts); if (!j) o = v; h = Math.max(h, v); l = Math.min(l, v); c = v;
+    }
+    if (h > -1e9) out.push({ t, o, h, l, c });
+  }
+  return { candles: out, price: out[out.length - 1].c, src: 'demo', stale: false, closed: false, at: now };
+}
+
+/* ---------- OTC feed from YOUR OWN server (optional) ---------- */
+const OTC = { fail: {}, err: '' };            // fail[pairId] = time of last failure → that pair uses the reference feed for 60 s
+const otcConfigured = () => !!(SET.otcUrl && SET.otcKey);
+const otcBase = () => SET.otcUrl.trim().replace(/\/+$/, '');
+async function otcGet(path, ms) {
+  const url = otcBase() + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(SET.otcKey.trim());
+  return JSON.parse(await fetchText(url, ms));
+}
+async function otcCandles(p) {
+  const j = await otcGet('/candles?asset=' + p.id + '&n=900', 30000);
+  const cs = (j.c || []).filter(k => k && k.length >= 5).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4] }));
+  if (cs.length < 30) throw new Error('not enough OTC candles');
+  return { candles: cs, price: cs[cs.length - 1].c };
+}
+async function otcPrice(p) { return +(await otcGet('/price?asset=' + p.id, 9000)).price; }
+
+/* ---------- unified series access with small cache ---------- */
+const CACHE = new Map();   // key → series
+async function getSeries(p, mode, force) {
+  if (mode === 'otc' && otcConfigured() && !FEED.demo && SET.feed !== 'demo' && !(OTC.fail[p.id] && nowSec() - OTC.fail[p.id] < 60)) {
+    const key = p.id + '|otc', hit = CACHE.get(key);
+    if (hit && !force && nowSec() - hit.at < 20) return hit;
+    try {
+      const r = await otcCandles(p), last = r.candles[r.candles.length - 1];
+      const s = { candles: r.candles, price: r.price, src: 'otc', at: nowSec(), closed: false };
+      s.stale = nowSec() - last.t > 1500;
+      CACHE.set(key, s); OTC.err = ''; delete OTC.fail[p.id]; FEED.otcOK = true;
+      return s;
+    } catch (e) { OTC.err = String(e && e.message || e); OTC.fail[p.id] = nowSec(); }   // fall through to the reference feed
+  }
+  return getSeriesRef(p, mode, force);
+}
+async function getSeriesRef(p, mode, force) {
+  const useBin = mode === 'otc' && fxClosedNow() && p.bn;
+  const src = FEED.demo ? 'demo' : (useBin ? 'binance' : 'yahoo');
+  const key = p.id + '|' + src, hit = CACHE.get(key);
+  if (hit && !force && nowSec() - hit.at < 20) return hit;
+  if (src === 'demo') { const s = demoSeries(p); CACHE.set(key, s); return s; }
+  try {
+    const r = useBin ? await binCandles(p) : await yahooCandles(p);
+    const last = r.candles[r.candles.length - 1];
+    const s = { candles: r.candles, price: r.price || last.c, src, at: nowSec() };
+    s.stale = nowSec() - last.t > 1500;
+    s.closed = !useBin && (fxClosedNow() || s.stale);
+    FEED.liveOK = true; CACHE.set(key, s);
+    return s;
+  } catch (e) {
+    if (!FEED.liveOK && SET.feed === 'auto') {      // never worked → fall back to simulated data, loudly
+      FEED.demo = true; FEED.reason = String(e && e.message || e);
+      const s = demoSeries(p); CACHE.set(p.id + '|demo', s); return s;
+    }
+    if (hit) return { ...hit, stale: true };
+    throw e;
+  }
+}
+
+async function pollPrice(p, mode, series) {
+  if (series.src === 'demo') return demoPriceAt(PAIRS.indexOf(p), nowSec());
+  if (series.src === 'otc') return await otcPrice(p);
+  const r = series.src === 'binance' ? await binPrice(p) : await yahooPrice(p);
+  return r.price;
+}
+// keep the forming 1m candle in step with the latest tick
+function patchTick(series, price) {
+  if (!(price > 0)) return;
+  const cs = series.candles, m = Math.floor(nowSec() / 60) * 60, k = cs[cs.length - 1];
+  if (k.t === m) { k.c = price; k.h = Math.max(k.h, price); k.l = Math.min(k.l, price); }
+  else if (k.t < m && !series.stale && !series.closed) cs.push({ t: m, o: k.c, h: Math.max(k.c, price), l: Math.min(k.c, price), c: price });
+  series.price = price;
+}
+
+/* =====================================================================
+   UI — Sorani (RTL). Strings live in TX; edit freely.
+   ===================================================================== */
+const TX = {
+  comp: { htf: 'ڕەوتی گەورە', base: 'ڕەوتی ئێستا (EMA)', macd: 'MACD', bb: 'باندی بۆلینجەر', candle: 'شێوازی مۆم', sr: 'سەپۆرت / ڕێزیستەنس', micro: 'خێرایی نرخ' },
+  gate: {
+    dead: 'بازاڕ زۆر هێمن و بێ جوڵەیە', spike: 'مۆمی زۆر گەورە (جوڵەی لەناکاو) — مەترسیدارە',
+    low: 'هیچ ئاراستەیەکی ڕوون نییە — هێزی نیشانەکان زۆر کەمە',
+    htf: 'دژی ڕەوتی گەورەیە', agree: 'نیشانە سەرەکییەکان یەک ناگرنەوە (کەمتر لە ٣ لە ٤)', flat: 'لەم کاتەدا داتای ئەم جووتە نە درێژەکێشانی ڕوونی ڕەوت نە گەڕانەوەی ڕوونی پیشان دەدات — ترەید مەکە', weak: 'هێزی سیگناڵ لە خوار سنووری دیاریکراوە',
+  },
+  soft: { flat: 'ئەم جووتە لەم کاتەدا نە درێژەکێشانی ڕوونی ڕەوت نە گەڕانەوەی ڕوونی هەیە', htf: 'دژی ڕەوتی گەورەیە', agree: 'نیشانە سەرەکییەکان یەک ناگرنەوە (کەمتر لە ٣ لە ٤)', weak: 'هێزی سیگناڵ لە خوار سنووری ڕێکخستنەکانە' },
+  regime: { trend: 'ڕەوتدار', range: 'لایەنی (Range)', mixed: 'تێکەڵ' },
+  pat: { bullEngulf: 'مۆمی قووتدەری سەرەوە', bearEngulf: 'مۆمی قووتدەری خوارەوە', bullPin: 'پین بار (چەکوش)', bearPin: 'پین بار (ئەستێرەی کەوتوو)', bullMomentum: 'مۆمی بەهێزی سەرەوە', bearMomentum: 'مۆمی بەهێزی خوارەوە' },
+  sr: { supBounce: 'گەڕانەوە لە سەپۆرتەوە', resReject: 'ڕەتکردنەوە لە ڕێزیستەنسەوە', breakUp: 'شکاندنی ڕێزیستەنس بۆ سەرەوە', breakDown: 'شکاندنی سەپۆرت بۆ خوارەوە' },
+};
+const $ = s => document.querySelector(s);
+const ST = { tab: 'analyze', mode: SET.mode, pair: SET.pair, exp: SET.exp, series: null, res: null, scan: null, sf: { tier: 'all', dir: 0, exp: 0 }, prevKeys: null, autoB: 0, scanning: false, busy: false, err: '', lastB: 0, pickQ: '' };
+const num = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
+const hhmmss = t => new Date(t * 1000).toLocaleTimeString('en-GB');
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const pairName = (p, m) => p.n + (m === 'otc' ? ' OTC' : '');
+const pctTxt = v => (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+const yieldUI = () => new Promise(r => setTimeout(r, 0));
+
+/* ---------- analysis glue ---------- */
+function analyze(p, ex, series) {
+  const tfs = ex.base * 60, now = nowSec();
+  const cs = toTF(series.candles, ex.base);
+  if (cs.length && cs[cs.length - 1].t + tfs > now) cs.pop();          // drop the still-forming candle
+  if (cs.length < ex.htf.s + 40) return { err: 'data', ex, p };
+  const PK = { ...PRM(), k: ex.k };
+  const X = buildPack(cs, ex.htf), dirs = dirsOf(X, PK);
+  const sig = signalAt(X, X.n - 1, PK);
+  const bk = ex.ultra ? { bt: null, kind: 'all' } : btFor(X, dirs, sig, ex.k, tfs);
+  return { X, sig, bt: bk.bt, btKind: bk.kind, tier: classify(sig, bk.bt, SET.payout, ex.ultra), ex, p, at: now, src: series.src };
+}
+/* which back-test belongs to this signal: grade A → the strict (A-only) history if it has enough trades, otherwise the history of all leans (A+B) */
+function btFor(X, dirs, sig, k, tfs) {
+  if (sig && sig.dir && sig.grade === 'A') { const b = backtest(X, dirs, k, tfs); if (b.n >= MIN_TRADES) return { bt: b, kind: 'strict' }; }
+  return { bt: backtest(X, dirs.all, k, tfs), kind: 'all' };
+}
+function rankOf(it) {
+  if (it.tier === 'wait') return -1;
+  const h = it.bt && it.bt.n ? (it.bt.wins + 10) / (it.bt.n + 20) : 0.5;      // shrunk toward 50 % so tiny samples cannot win the ranking
+  return (it.tier === 'signal' ? 1000 : 0) + (it.sig.grade === 'A' ? 40 : 0) + it.sig.strength + 300 * (h - 0.5);
+}
+function scanRow(p, s) {
+  const row = { p, price: s.price, src: s.src };
+  const cs1 = s.candles, ref = cs1[Math.max(0, cs1.length - 61)].c;
+  row.chg = (s.price - ref) / ref * 100;
+  if (s.closed) { row.closed = true; return row; }
+  const packs = {}; row.items = [];
+  for (const ex of EXPIRIES) {
+    if (ex.ultra) continue;
+    const key = ex.base + '|' + ex.htf.s + '|' + ex.k, tfs = ex.base * 60, PK = { ...PRM(), k: ex.k };
+    if (!packs[key]) {
+      const cs = toTF(cs1, ex.base);
+      if (cs.length && cs[cs.length - 1].t + tfs > nowSec()) cs.pop();
+      packs[key] = cs.length < ex.htf.s + 40 ? null : (() => { const X = buildPack(cs, ex.htf); return { X, dirs: dirsOf(X, PK) }; })();
+    }
+    const pk = packs[key]; if (!pk) continue;
+    const sig = signalAt(pk.X, pk.X.n - 1, PK), bk = btFor(pk.X, pk.dirs, sig, ex.k, tfs), bt = bk.bt;
+    const it = { ex, sig, bt, btKind: bk.kind, tier: classify(sig, bt, SET.payout, false) };
+    it.rank = rankOf(it); row.items.push(it);
+  }
+  row.items.sort((a, b) => b.rank - a.rank);
+  row.best = row.items[0] && row.items[0].tier !== 'wait' ? row.items[0] : null;
+  return row;
+}
+
+async function loadSeries(force) {
+  const p = PAIR(ST.pair);
+  ST.series = await getSeries(p, ST.mode, force);
+  return ST.series;
+}
+async function doAnalyze(auto) {
+  if (ST.busy) return;
+  ST.busy = true; ST.err = ''; if (!auto) render();
+  try {
+    const s = await loadSeries(true);
+    ST.res = (s.closed) ? { closed: true, p: PAIR(ST.pair), src: s.src } : analyze(PAIR(ST.pair), EXP(ST.exp), s);
+    if (ST.res && ST.res.tier && ST.res.tier !== 'signal') ensureScan(true);
+    if (!auto && ST.res && ST.res.tier === 'signal') haptic('ok');
+  } catch (e) { ST.err = 'نەتوانرا نرخ بهێنرێت. دووبارە هەوڵبدەرەوە.'; ST.res = null; }
+  ST.busy = false; render();
+}
+async function ensureScan(quiet) {
+  if (ST.scanning) return;
+  if (ST.scan && ST.scan.mode === ST.mode && nowSec() - ST.scan.at < 150) return;
+  await runScan(quiet);
+}
+async function runScan(quiet) {
+  if (ST.scanning) return;
+  ST.scanning = true; ST.prog = 0; if (!quiet) { ST.tab = 'scan'; } render();
+  const rows = [], queue = PAIRS.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const p = queue.shift();
+      try { rows.push(scanRow(p, await getSeries(p, ST.mode, true))); } catch (e) { rows.push({ p, err: true }); }
+      ST.prog = rows.length; paintProgress(); await yieldUI();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  rows.sort((a, b) => (b.best ? rankOf(b.best) : -2) - (a.best ? rankOf(a.best) : -2));
+  ST.scan = { rows, at: nowSec(), mode: ST.mode };
+  try { checkAlerts(rows); } catch (e) {}
+  ST.scanning = false; render();
+}
+const bestOfScan = () => {
+  if (!ST.scan || ST.scan.mode !== ST.mode) return null;
+  return ST.scan.rows.find(x => x.best && x.best.tier === 'signal') || ST.scan.rows.find(x => x.best) || null;   // validated first, otherwise the best low-confidence lean
+};
+
+
+/* ---------- scan extras: market-session bar, summary counts, filters, per-expiry badges, auto-scan, alerts ---------- */
+const filtersOn = () => ST.sf.tier !== 'all' || !!ST.sf.dir || !!ST.sf.exp;
+function pickBest(r) {
+  if (!r.items) return null;
+  const f = ST.sf;
+  return r.items.find(it => it.tier !== 'wait' && (!f.exp || it.ex.s === f.exp) && (!f.dir || it.sig.dir === f.dir) &&
+    (f.tier === 'all' || (f.tier === 'signal' ? it.tier === 'signal' : (it.tier === 'signal' || it.sig.grade === 'A')))) || null;   // items are already sorted by rank
+}
+function viewRows(sc) {
+  if (!filtersOn()) return sc.rows;
+  const out = [];
+  for (const r of sc.rows) { if (r.err || r.closed) continue; const pb = pickBest(r); if (pb) { r._pb = pb; out.push(r); } }
+  return out.sort((a, b) => rankOf(b._pb) - rankOf(a._pb));
+}
+function sessionHTML() {
+  const d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  const loc = hh => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hh)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  let t, c;
+  if (fxClosedNow()) { t = 'فۆرێکسی Real داخراوە (کۆتایی هەفتە)'; c = 'd'; }
+  else if (h >= 12 && h < 16) { t = 'لەندەن + نیویۆرک پێکەوە — چالاکترین کاتی بازاڕ'; c = 'u'; }
+  else if (h >= 7 && h < 12) { t = 'کاتی لەندەن — چالاکی باش'; c = 'u'; }
+  else if (h >= 16 && h < 21) { t = 'کاتی نیویۆرک — چالاکی مامناوەند'; c = 'n'; }
+  else { t = 'کاتی ئاسیا / درەنگ — بازاڕ هێمنترە، نیشانەکان کەمتر متمانەپێکراون'; c = 'd'; }
+  return `<div class="sess ${c}"><b>${t}</b><small>چالاکترین کات (لەندەن + نیویۆرک): <span class="num">${loc(12)}–${loc(16)}</span> بە کاتی ئامێرەکەت. ئەمە ئامۆژگارییەکی گشتییە نەک گەرەنتی؛ ئەنجامی ڕاستەقینە لە تابی ژورنال بپشکنە.</small></div>`;
+}
+function scanToolsHTML(sc) {
+  let h = `<div class="card scantools"><div class="sectitle"><h3>ئامرازەکانی سکان</h3></div>${sessionHTML()}`;
+  h += `<label class="chk"><input id="s_autoscan" type="checkbox" ${SET.autoScan ? 'checked' : ''}><span>سکانی خۆکار — هەر خولەکێک جارێک (تا ئەپەکە کراوەیە)</span></label>
+    <label class="chk"><input id="s_alert" type="checkbox" ${SET.alertOn ? 'checked' : ''}><span>ئاگادارکردنەوە (لەرزین + دەنگ + پەیام) کاتێک سیگناڵی نوێی پشتڕاستکراو یان پلە A دەردەکەوێت</span></label>`;
+  if (sc && sc.mode === ST.mode) {
+    const n = { signal: 0, A: 0, B: 0, wait: 0 };
+    sc.rows.forEach(r => { if (r.err || r.closed) return; const b = r.best; if (!b) n.wait++; else if (b.tier === 'signal') n.signal++; else if (b.sig.grade === 'A') n.A++; else n.B++; });
+    const fc = (k, v, label) => `<button class="fchip ${(k === 'tier' ? ST.sf.tier : k === 'dir' ? ST.sf.dir : ST.sf.exp) === v ? 'on' : ''}" data-act="sf" data-k="${k}" data-v="${v}">${label}</button>`;
+    h += `<div class="cnts"><span class="cn g"><b class="num">${n.signal}</b> پشتڕاستکراو</span><span class="cn a"><b class="num">${n.A}</b> پلە A</span><span class="cn"><b class="num">${n.B}</b> پلە B</span><span class="cn z"><b class="num">${n.wait}</b> چاوەڕێ</span></div>
+      <div class="frow"><small>نیشاندان</small>${fc('tier', 'all', 'هەموو')}${fc('tier', 'good', 'هەلی باش (A + پشتڕاستکراو)')}${fc('tier', 'signal', 'تەنها پشتڕاستکراو')}</div>
+      <div class="frow"><small>ئاراستە</small>${fc('dir', 0, 'هەموو')}${fc('dir', 1, '▲ UP')}${fc('dir', -1, '▼ DOWN')}</div>
+      <div class="frow"><small>ماوە</small>${fc('exp', 0, 'هەموو')}${EXPIRIES.filter(e => !e.ultra).map(e => fc('exp', e.s, e.label)).join('')}</div>`;
+  }
+  return h + '</div>';
+}
+const xrowHTML = r => !r.items ? '' : `<div class="xrow">${r.items.slice().sort((a, b) => a.ex.s - b.ex.s).map(it => `<button class="xb ${it.tier === 'wait' ? 'wt' : it.sig.dir > 0 ? 'u' : 'd'} ${it.tier === 'signal' ? 'sg' : it.tier === 'weak' && it.sig.grade === 'A' ? 'ga' : ''}" data-act="goto" data-p="${r.p.id}" data-e="${it.ex.s}"><span class="num">${it.ex.label}</span> ${it.tier === 'wait' ? '·' : it.sig.dir > 0 ? '▲' : '▼'}</button>`).join('')}</div>`;
+
+/* alerts: beep + vibration + toast when a NEW validated / grade-A lean appears in a scan */
+let AC = null;
+function beep() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    [0, 0.2].forEach(dl => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(AC.destination);
+      const t0 = AC.currentTime + dl; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.17); o.start(t0); o.stop(t0 + 0.2); });
+  } catch (e) {}
+}
+function haptic(kind) {
+  try {
+    const H = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
+    if (H) { if (kind === 'ok') H.notificationOccurred('success'); else if (kind === 'warn') H.notificationOccurred('warning'); else H.impactOccurred('light'); return; }
+    if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? [14, 40, 14] : kind === 'warn' ? [30, 40, 30, 40, 30] : 10);
+  } catch (e) {}
+}
+let toastT = 0;
+function showToast(html, p, e) {
+  const el = $('#toast'); if (!el) return;
+  el.innerHTML = `<button class="toastb" data-act="goto" data-p="${p}" data-e="${e}">${html}</button>`; el.className = 'on';
+  clearTimeout(toastT); toastT = setTimeout(() => { el.className = ''; }, 9000);
+}
+function checkAlerts(rows) {
+  const keys = new Map();
+  for (const r of rows) for (const it of (r.items || [])) if (it.tier === 'signal' || (it.tier === 'weak' && it.sig.grade === 'A')) keys.set(r.p.id + '|' + it.ex.s + '|' + it.sig.dir, { r, it });
+  const prev = ST.prevKeys && ST.prevKeys.mode === ST.mode ? ST.prevKeys.keys : null;
+  ST.prevKeys = { mode: ST.mode, keys: new Set(keys.keys()) };
+  if (!SET.alertOn || !prev) return;
+  const fresh = [...keys.entries()].filter(([k]) => !prev.has(k)).map(([, v]) => v);
+  if (!fresh.length) return;
+  fresh.sort((a, b) => rankOf(b.it) - rankOf(a.it));
+  const { r, it } = fresh[0];
+  haptic('ok'); beep();
+  showToast(`<b>🔔 سیگناڵی نوێ</b> · <span class="num">${pairName(r.p, ST.mode)}</span> <span class="num">${it.ex.label}</span> <b class="${it.sig.dir > 0 ? 'u' : 'd'}">${it.sig.dir > 0 ? '▲ UP' : '▼ DOWN'}</b> · ${it.tier === 'signal' ? 'پشتڕاستکراو' : 'پلە A'}${fresh.length > 1 ? ` (+${fresh.length - 1})` : ''}`, r.p.id, it.ex.s);
+}
+function autoScanTick() {
+  if (!SET.autoScan || document.hidden || ST.scanning || ST.busy) return;
+  const now = nowSec(), b = Math.floor(now / 60);
+  if (b !== ST.autoB && now % 60 >= 4) { ST.autoB = b; runScan(true); }
+}
+
+/* tap feedback: press animation (CSS :active), ripple on touch, haptic on click, flash on the re-rendered control */
+const LAST = { sel: '', at: 0 };
+function tapSel(t) { const d = t.dataset; let q = `[data-act="${d.act}"]`; for (const k of ['v', 'id', 'p', 'e', 'k']) if (d[k] != null) q += `[data-${k}="${d[k]}"]`; return q; }
+function applyFlash() {
+  if (!LAST.sel || performance.now() - LAST.at > 1200) return;
+  const el = document.querySelector(LAST.sel); if (!el) return;
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); LAST.sel = '';
+}
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('button,[data-act]'); if (!t || t.disabled) return;
+  try {
+    if (getComputedStyle(t).overflow !== 'hidden') return;
+    const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, sp = document.createElement('span');
+    sp.className = 'rip'; sp.style.width = sp.style.height = d + 'px'; sp.style.left = (e.clientX - r.left - d / 2) + 'px'; sp.style.top = (e.clientY - r.top - d / 2) + 'px';
+    t.appendChild(sp); setTimeout(() => sp.remove(), 650);
+  } catch (er) {}
+}, { passive: true });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-act]'); if (!t || t.disabled) return;
+  haptic();
+  if (t.dataset && t.dataset.act) { LAST.sel = tapSel(t); LAST.at = performance.now(); }
+}, true);
+
+/* ---------- small renderers ---------- */
+const icon = {
+  crown: '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e6a2"/><stop offset=".55" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6d1c"/></linearGradient></defs><path d="M3 24l2-13 7 6 4-10 4 10 7-6 2 13z" fill="url(#gg)"/><rect x="4" y="25.5" width="24" height="3" rx="1.5" fill="url(#gg)"/></svg>',
+  an: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>',
+  sc: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11h5M11 8.5v5"/></svg>',
+  st: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
+  jr: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6z"/><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3"/><path d="M6 3.5v17"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  dn: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+  wait: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+};
+function ring(v, cls) {
+  const R = 34, C = 2 * Math.PI * R, off = C * (1 - clamp(v, 0, 100) / 100);
+  return `<svg class="ring ${cls}" viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="${R}" class="rbg"/><circle cx="42" cy="42" r="${R}" class="rfg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" class="rtx">${Math.round(v)}</text></svg>`;
+}
+function compRow(k) {
+  const v = Math.round(Math.abs(k.d) * 100), c = Math.abs(k.d) < 0.12 ? 'n' : k.d > 0 ? 'u' : 'd';
+  const mark = c === 'n' ? '—' : (k.d > 0 ? '▲' : '▼');
+  return `<div class="crow"><div class="cl"><span>${TX.comp[k.key]}</span><b class="num ${c}">${mark} ${v}%</b></div><div class="cbar"><i class="${c}" style="width:${Math.max(3, v)}%"></i></div></div>`;
+}
+function dirName(d) { return d > 0 ? 'UP' : 'DOWN'; }
+
+function resultHTML() {
+  const r = ST.res, ex = EXP(ST.exp), p = PAIR(ST.pair);
+  if (ST.err) return `<div class="card note err">${ST.err}</div>`;
+  if (!r) return `<div class="card hint">جووت دراو و ماوەی بازرگانی هەڵبژێرە، پاشان دوگمەی <b>شیکاری بکە</b> دابگرە.</div>`;
+  if (r.closed) {
+    return `<div class="card closed"><div class="vbig">${icon.wait}<div><h3>${ST.mode === 'real' ? 'بازاڕی Real داخراوە' : 'سەرچاوەی ئاماژە بۆ OTC بەردەست نییە'}</h3>
+      <p>${ST.mode === 'real' ? 'نرخی زیندووی ئەم جووتە ئێستا نیە (کۆتایی هەفتە یان پشوو). بۆ هەفتەی داهاتوو چاوەڕێ بکە، یان OTC تاقیبکەرەوە.' : 'کۆتایی هەفتە تەنها چەند جووتێک ئاماژەی ٢٤/٧یان هەیە (EUR/USD، GBP/USD، AUD/USD، EUR/GBP، EUR/AUD، GBP/AUD). جووتێکی تر هەڵبژێرە.'}</p></div></div>
+      ${ST.mode === 'real' ? '<button class="btn ghost" data-act="mode" data-v="otc">بڕۆ بۆ OTC</button>' : ''}</div>`;
+  }
+  if (r.err) return `<div class="card note err">داتای پێویست بەس نییە بۆ ئەم ماوەیە. دووبارە هەوڵبدەرەوە.</div>`;
+  const { sig, bt, tier } = r, ultra = ex.ultra, now = nowSec(), tfs = ex.base * 60;
+  const el = now % tfs, fresh = el <= (tfs >= 300 ? 45 : 20), cd = tfs - el;
+  const dirCls = !sig || !sig.dir ? 'w' : sig.dir > 0 ? 'u' : 'd';
+  const head = tier === 'wait' ? 'چاوەڕێ بکە' : (sig.dir > 0 ? 'سەرەوە' : 'خوارەوە');
+  const grade = sig && sig.grade;
+  const sub = tier === 'signal' ? 'سیگناڵی پشتڕاستکراو — مێژووی ئەم جووتە پشتگیری دەکات' : tier === 'weak' ? (ultra ? 'ناتوانرێت تاقی بکرێتەوە — وەک دەرفەتی هەڕەمەکی مامەڵە بکە' : grade === 'A' ? 'هەلێکی باش — بەڵام مێژوو هێشتا پشتڕاستی نەکردووەتەوە' : 'هەلێکی لاواز — نزیکە لە یاری هەڕەمەکی') : 'هیچ هەلێکی ڕوون نییە';
+  const be = breakEven(SET.payout) * 100;
+  let timing = '';
+  if (tier !== 'wait') {
+    const exp = Math.ceil(now / tfs) * tfs + (fresh ? 0 : 0);
+    const entryAt = fresh ? now : Math.ceil(now / tfs) * tfs;
+    timing = `<div class="trow ${fresh ? 'go' : ''}"><div><small>کاتی چوونەژوورەوە</small><b id="cdTxt">${fresh ? 'ئێستا!' : 'دوای ' + mmss(cd)}</b></div>
+      <div><small>ماوە</small><b class="num">${ex.label}</b></div><div><small>کۆتایی</small><b class="num" id="expAt">${hhmmss(entryAt + ex.s)}</b></div></div>
+      ${fresh ? '' : '<div class="mini">سیگناڵەکە لە مۆمی داخراوی دواتر بەکاردێت؛ ئەپەکە خۆی دووبارە شیکار دەکاتەوە.</div>'}`;
+  } else {
+    timing = `<div class="trow"><div><small>شیکاری داهاتوو</small><b class="num" id="cdTxt">${mmss(cd)}</b></div></div>`;
+  }
+  let why = '';
+  if (tier === 'wait' && sig) why = `<div class="gate">${TX.gate[sig.gate] || ''}</div>`;
+  else if (tier === 'weak' && sig && sig.soft && sig.soft.length && !ultra) why = `<div class="cau"><b>ئاگاداری:</b> ${sig.soft.map(k => TX.soft[k]).join(' · ')}</div>`;
+  const jbtn = (tier !== 'wait' && r.src !== 'demo') ? `<button class="btn ghost wide jlogb" data-act="jlog">✓ ئەم ترەیدەم کرد — تۆماری بکە لە ژورنال</button><div class="mini center">لەو کاتەدا دایبگرە کە لە Pocket Option چوویتە ژوورەوە؛ ئەنجامەکە خۆکار دەزانرێت.</div>` : '';
+  let btHTML = '';
+  if (ultra) btHTML = `<div class="bt"><h4>تاقیکردنەوەی مێژوویی</h4><p class="mut">بۆ ١٠–٣٠ چرکە داتای مێژوویی گونجاو نییە. ئەم ماوانە نزیکن لە یاری هەڕەمەکی؛ بۆ ئەنجامی باشتر ١ خولەک یان زیاتر هەڵبژێرە.</p></div>`;
+  else if (bt) {
+    const ev = bt.n ? evPer100(bt.hit, SET.payout) : NaN, hp = bt.n ? bt.hit * 100 : 0;
+    btHTML = `<div class="bt"><h4>تاقیکردنەوەی مێژوویی — ئەم جووتە، هەمان ماوە</h4><div class="mini">${r.btKind === 'strict' ? 'تەنها سیگناڵە بەهێزەکانی (پلە A)' : 'هەموو سیگناڵەکانی هاوشێوە (A + B)'}</div>
+      <div class="btnum"><b class="num ${bt.n && bt.hit >= be / 100 ? 'u' : 'd'}">${bt.n ? hp.toFixed(0) + '%' : '—'}</b><span class="num">${bt.wins}/${bt.n} هەوڵ</span></div>
+      <div class="meter"><i style="width:${hp}%"></i><s style="inset-inline-start:${be}%"></s></div>
+      <div class="mlab"><span>٠</span><span>خاڵی یەکسانبوون <b class="num">${be.toFixed(1)}%</b></span><span>١٠٠</span></div>
+      <div class="mini">بەهای چاوەڕوانکراو بۆ هەر $١٠٠: <b class="num ${ev >= 0 ? 'u' : 'd'}">${isFinite(ev) ? (ev >= 0 ? '+' : '−') + '$' + Math.abs(ev).toFixed(1) : '—'}</b>${bt.n < 12 ? ' · <span class="warn">نموونەکە کەمە</span>' : ''}</div>${r.src === 'demo' ? '<div class="mini warn">DEMO: ئەم داتایە ساختەیە، بۆیە ئەم ڕێژەیە هیچ واتایەکی نییە.</div>' : ''}</div>`;
+  }
+  const info = sig ? sig.info : null;
+  const facts = info ? `<div class="facts"><span>باری بازاڕ: <b>${TX.regime[sig.regime]}</b></span><span>ADX <b class="num">${num(info.adx, 0)}</b></span><span>%B <b class="num">${num(info.pb * 100, 0)}</b></span>${info.pattern ? `<span>${TX.pat[info.pattern]}</span>` : ''}${info.sr ? `<span>${TX.sr[info.sr]}</span>` : ''}</div>` : '';
+  return `<div class="card res ${dirCls} ${r.src === 'demo' ? 'isdemo' : ''}">
+    ${r.src === 'demo' ? '<div class="wm">DEMO</div>' : ''}
+    <div class="vhead"><div class="vbig ${dirCls}">${tier === 'wait' ? icon.wait : sig.dir > 0 ? icon.up : icon.dn}<div><h3>${head} <span class="num dn2">${tier === 'wait' ? '' : dirName(sig.dir)}</span></h3><p>${sub}</p></div></div>
+      ${sig ? ring(sig.strength, dirCls) : ''}</div>
+    ${why}${timing}${jbtn}
+    <div class="agree">${sig ? `<b class="num">${sig.agree}/${sig.nAct}</b> نیشانەی سەرەکی یەک دەگرنەوە · هێز: ${sig.strength >= 80 ? 'زۆر بەهێز' : sig.strength >= 70 ? 'بەهێز' : sig.strength >= 55 ? 'مامناوەند' : 'لاواز'}${grade ? ` · پلە <b class="num">${grade}</b>` : ''}` : ''}</div>
+    ${sig ? `<div class="clist">${sig.list.map(compRow).join('')}</div>` : ''}${facts}${btHTML}
+    <div class="mini center">شیکاریی کۆتا مۆمی داخراو: <span class="num">${hhmmss(r.X.t[r.X.n - 1] + ex.base * 60)}</span></div>
+  </div>${suggestHTML(tier)}`;
+}
+function suggestHTML(tier) {
+  if (tier === 'signal') return '';
+  const b = bestOfScan();
+  if (ST.scanning) return `<div class="card sug"><div class="spin"></div><div><b>گەڕان بۆ باشترین هەل...</b><div class="mini">${ST.prog || 0}/${PAIRS.length} جووت</div></div></div>`;
+  if (b) {
+    const it = b.best, same = b.p.id === ST.pair && it.ex.s === ST.exp;
+    return `<div class="card sug go"><div class="sugtop"><small>${b.best.tier === 'signal' ? 'باشترین هەل ئێستا' : 'باشترین هەلی ئێستا (پشتڕاستنەکراو)'}</small>${same ? '' : `<button class="btn mini-btn" data-act="goto" data-p="${b.p.id}" data-e="${it.ex.s}">بڕۆ بۆ ئەوێ</button>`}</div>
+      <div class="sugmain"><b class="num">${pairName(b.p, ST.mode)}</b><span class="num pill">${it.ex.label}</span><span class="dirtag ${it.sig.dir > 0 ? 'u' : 'd'}">${it.sig.dir > 0 ? '▲ UP' : '▼ DOWN'}</span><span class="num">${Math.round(it.sig.strength)}</span></div>
+      <div class="mini">${it.tier === 'signal' ? '<b class="u">پشتڕاستکراو</b>' : it.sig.grade === 'A' ? 'پلە A — ناپشتڕاستکراو' : 'پلە B — لاواز'} · مێژووی ${it.bt.wins}/${it.bt.n} · <b class="num">${(it.bt.hit * 100).toFixed(0)}%</b></div></div>`;
+  }
+  if (ST.scan && ST.scan.mode === ST.mode) return `<div class="card sug"><div><b>ئێستا هیچ جووتێک هەلێکی ڕوونی نییە</b><div class="mini">چاوەڕێ بکە — بازاڕ هەمیشە هەلی باشی نییە. بێ بازرگانی کردن بڕیارێکی باشە.</div></div></div>`;
+  return '';
+}
+
+function scanHTML() {
+  const sc = ST.scan;
+  let h = `<div class="card"><div class="sectitle"><h3>باشترین هەل لە ${PAIRS.length} جووتدا</h3><small>${ST.mode === 'real' ? 'Real' : 'OTC'}</small></div>
+    <button class="btn gold wide" data-act="scan" ${ST.scanning ? 'disabled' : ''}>${ST.scanning ? 'گەڕان لە کاردایە…' : 'سکانی هەموو جووتەکان'}</button>
+    <div class="prog ${ST.scanning ? 'on' : ''}"><i id="progBar" style="width:${(ST.prog || 0) / PAIRS.length * 100}%"></i></div></div>`;
+  h += scanToolsHTML(sc);
+  if (!sc) return h + `<div class="card hint">سکان هەموو جووتەکان و ماوەکان دەپشکنێت و ئەوەی باشترین هەلی هەیە لە سەرەوە دەیخات.</div>`;
+  h += `<div class="mini center">ئەنجامی ${hhmmss(sc.at)} · ${sc.mode === 'real' ? 'Real' : 'OTC'}</div><div class="slist">`;
+  const vr = viewRows(sc);
+  if (filtersOn() && !vr.length) h += '<div class="card hint">هیچ جووتێک لەگەڵ ئەم فلتەرە ناگونجێت. فلتەرەکە بگۆڕە یان «هەموو» هەڵبژێرە.</div>';
+  for (const r of vr) {
+    const p = r.p;
+    if (r.err) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">داتا نەهات</span></div>`; continue; }
+    if (r.closed) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">داخراوە</span><span class="num mut">${num(r.price, p.dp)}</span></div>`; continue; }
+    const b = filtersOn() ? r._pb : r.best;
+    h += `<div class="sw"><button class="srow ${b ? b.tier : 'none'}" data-act="goto" data-p="${p.id}" data-e="${b ? b.ex.s : ST.exp}">
+      <div class="sr1"><b class="num">${pairName(p, sc.mode)}</b><span class="num px">${num(r.price, p.dp)}</span><span class="num chg ${r.chg >= 0 ? 'u' : 'd'}">${pctTxt(r.chg)}</span></div>
+      <div class="sr2">${b ? `<span class="pill num">${b.ex.label}</span><span class="dirtag ${b.sig.dir > 0 ? 'u' : 'd'}">${b.sig.dir > 0 ? '▲ UP' : '▼ DOWN'}</span><span class="num">${Math.round(b.sig.strength)}</span><span class="tg">${b.tier === 'signal' ? 'پشتڕاستکراو' : b.sig.grade === 'A' ? 'پلە A · ناپشتڕاستکراو' : 'پلە B · لاواز'}</span>${b.bt && b.bt.n ? `<span class="num mut">${(b.bt.hit * 100).toFixed(0)}% / ${b.bt.n}</span>` : ''}` : '<span class="mut">هیچ هەلێک نییە</span>'}</div></button>${xrowHTML(r)}</div>`;
+  }
+  return h + '</div>';
+}
+
+const WORKER = `addEventListener('fetch', event => {
+  event.respondWith(handle(event.request));
+});
+async function handle(req) {
+  const t = new URL(req.url).searchParams.get('url') || '';
+  if (!/^https:\\/\\/query[12]\\.finance\\.yahoo\\.com\\//.test(t)) return new Response('bad', { status: 400 });
+  const r = await fetch(t, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  return new Response(r.body, { status: r.status, headers: {
+    'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+}`;
+function settingsHTML() {
+  return `<div class="card"><div class="sectitle"><h3>ڕێکخستنەکان</h3></div>
+    <label class="fld"><span>ڕێژەی قازانجی Pocket Option (%)</span><input id="s_payout" type="number" min="50" max="99" value="${SET.payout}" inputmode="numeric"></label>
+    <div class="mini">خاڵی یەکسانبوون: <b class="num">${(breakEven(SET.payout) * 100).toFixed(1)}%</b> — ئەگەر ڕێژەی بردنەوەت لەوە کەمتر بێت، بە درێژایی کات دەدۆڕێنیت.</div>
+    <label class="fld"><span>کەمترین هێزی سیگناڵ: <b class="num" id="thrV">${SET.thr}</b></span><input id="s_thr" type="range" min="45" max="85" value="${SET.thr}"></label>
+    <div class="mini">سنووری پلە A (سیگناڵی بەهێز). بەرزتر = سیگناڵی A کەمتر، بەڵام هەڵبژێردراوتر. سیگناڵی لاواز (پلە B) هەمیشە پیشان دەدرێت و بە ئاشکرا نیشانە دەکرێت.</div>
+    <label class="fld"><span>سەرچاوەی نرخ</span><select id="s_feed"><option value="auto" ${SET.feed === 'auto' ? 'selected' : ''}>زیندوو (خۆکار)</option><option value="demo" ${SET.feed === 'demo' ? 'selected' : ''}>DEMO — داتای ساختە</option></select></label>
+    <label class="fld"><span>پرۆکسی تایبەتی (دڵخواز)</span><input id="s_proxy" type="url" dir="ltr" placeholder="https://xxx.workers.dev/?url=" value="${SET.proxy.replace(/"/g, '&quot;')}"></label>
+    <label class="fld"><span>سێرڤەری OTC ی خۆت (دڵخواز)</span><input id="s_otcurl" type="url" dir="ltr" placeholder="https://ناو.hf.space" value="${SET.otcUrl.replace(/"/g, '&quot;')}"></label>
+    <label class="fld"><span>کلیلی سێرڤەر (APP_KEY)</span><input id="s_otckey" type="password" dir="ltr" autocomplete="off" value="${SET.otcKey.replace(/"/g, '&quot;')}"></label>
+    <button class="btn ghost wide" data-act="otctest">تاقیکردنەوەی سێرڤەری OTC</button>
+    ${ST.otcMsg ? `<div class="mini"><b class="${ST.otcMsg.k === 'ok' ? 'u' : ST.otcMsg.k === 'err' ? 'd' : ''}">${ST.otcMsg.t}</b></div>` : ''}
+    <label class="chk"><input id="s_auto" type="checkbox" ${SET.autoRe ? 'checked' : ''}><span>شیکاری خۆکار لە هەر مۆمێکی نوێدا</span></label>
+    <button class="btn ghost wide" data-act="retry">دووبارە پەیوەندی بە نرخی زیندووەوە بکە</button></div>
+  <div class="card"><div class="sectitle"><h3>جووتەکانی من</h3><small class="num">${PAIRS.length}/${ALLPAIRS.length}</small></div>
+    <div class="mini">ئەو جووتانە بکوژێنەرەوە کە لە Pocket Option ی تۆدا بەردەست نین. لە شیکاری، سکان و ئاگادارکردنەوەکان نامێنن.</div>
+    <div class="pgrid">${ALLPAIRS.map(p => `<label class="chk pg"><input type="checkbox" id="hp_${p.id}" data-hp="${p.id}" ${PAIRS.includes(p) ? 'checked' : ''}><span class="num">${p.n}</span></label>`).join('')}</div></div>
+  <div class="card"><div class="sectitle"><h3>نرخی زیندوو چۆن کار دەکات؟</h3></div>
+    <p class="txt">نرخەکان لە Yahoo Finance دێن (بێ کلیل، خۆڕایی). براوزەر ڕێگە نادات ڕاستەوخۆ بیخوێنێتەوە، بۆیە ئەپەکە چەند پرۆکسییەکی گشتی تاقی دەکاتەوە. ئەگەر وەستان، ئەم Worker ـە لە Cloudflare (خۆڕایی) دروست بکە و ناونیشانەکەی لە سەرەوە دابنێ:</p>
+    <pre dir="ltr" class="code">${WORKER.replace(/</g, '&lt;')}</pre>
+    <button class="btn ghost" data-act="copyw">کۆپی کۆد</button></div>
+  <div class="card warnbox"><h3>ئاگاداری گرنگ</h3>
+    <p class="txt">بازرگانی دووانەیی مەترسییەکی زۆری هەیە و زۆربەی بازرگانان دەدۆڕێنن. هیچ ستراتیژێک قازانج گەرەنتی ناکات. ئەم ئەپە ئامرازێکی شیکارییە نەک ئامۆژگاری دارایی. تەنها ئەو بڕە بەکاربهێنە کە دەتوانیت لەدەستی بدەیت (باشتر ١–٢٪ی هەژمارەکەت بۆ هەر مامەڵەیەک).</p>
+    <p class="txt">نرخی OTC ی Pocket Option لەلایەن خۆی دروست دەکرێت و بۆ گشتی بەردەست نییە؛ ئەپەکە نرخی بازاڕی ڕاستەقینە وەک ئاماژە بەکاردەهێنێت، مەگەر سێرڤەری OTC ی خۆت دابنێیت.</p></div>`;
+}
+
+/* ---------- canvas chart ---------- */
+function drawChart() {
+  const cv = $('#chart'); if (!cv || !ST.series) return;
+  const ex = EXP(ST.exp), p = PAIR(ST.pair);
+  const cs = toTF(ST.series.candles, ex.base);
+  if (cs.length < 30) return;
+  const N = 60, W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const closes = cs.map(k => k.c), e21 = EMA(closes, 21), bb = BBANDS(closes, 20, 2);
+  const a = Math.max(0, cs.length - N), vis = cs.slice(a);
+  let lo = 1e9, hi = -1e9;
+  vis.forEach((k, j) => { lo = Math.min(lo, k.l); hi = Math.max(hi, k.h); const b1 = bb.lo[a + j], b2 = bb.up[a + j]; if (b1 === b1) { lo = Math.min(lo, b1); hi = Math.max(hi, b2); } });
+  const pad = (hi - lo) * 0.08 || 1e-6; lo -= pad; hi += pad;
+  const pr = 56, pl = 6, pt = 6, pb = 16, cw = (W - pr - pl) / N, Y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  g.strokeStyle = 'rgba(212,175,55,.08)'; g.lineWidth = 1; g.fillStyle = 'rgba(200,185,140,.55)'; g.font = '10px "Space Grotesk",monospace'; g.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); g.beginPath(); g.moveTo(pl, y); g.lineTo(W - pr, y); g.stroke(); g.fillText(v.toFixed(p.dp), W - pr + 4, y + 3); }
+  // Bollinger band fill
+  g.beginPath(); let started = false;
+  vis.forEach((k, j) => { const v = bb.up[a + j]; if (v !== v) return; const x = pl + (j + 0.5) * cw; started ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v)); started = true; });
+  for (let j = vis.length - 1; j >= 0; j--) { const v = bb.lo[a + j]; if (v !== v) continue; g.lineTo(pl + (j + 0.5) * cw, Y(v)); }
+  g.closePath(); g.fillStyle = 'rgba(212,175,55,.07)'; g.fill(); g.strokeStyle = 'rgba(212,175,55,.28)'; g.stroke();
+  // candles
+  vis.forEach((k, j) => {
+    const x = pl + (j + 0.5) * cw, up = k.c >= k.o, col = up ? '#35d39a' : '#ff5b6b', forming = j === vis.length - 1 && k.t + ex.base * 60 > nowSec();
+    g.globalAlpha = forming ? 0.65 : 1; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, Y(k.h)); g.lineTo(x, Y(k.l)); g.stroke();
+    const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c)); g.fillRect(x - cw * 0.32, y1, cw * 0.64, Math.max(1, y2 - y1));
+  });
+  g.globalAlpha = 1;
+  // EMA21
+  g.beginPath(); g.strokeStyle = '#f3d98b'; g.lineWidth = 1.4;
+  vis.forEach((k, j) => { const x = pl + (j + 0.5) * cw, y = Y(e21[a + j]); j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  // last price line
+  const last = vis[vis.length - 1].c, yl = Y(last);
+  g.setLineDash([3, 3]); g.strokeStyle = 'rgba(243,217,139,.7)'; g.beginPath(); g.moveTo(pl, yl); g.lineTo(W - pr, yl); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#d4af37'; g.fillRect(W - pr + 1, yl - 8, pr - 2, 16); g.fillStyle = '#120f06'; g.font = 'bold 10px "Space Grotesk",monospace'; g.fillText(last.toFixed(p.dp), W - pr + 4, yl + 3.5);
+}
+
+/* ---------- main render ---------- */
+function bannerHTML() {
+  if (FEED.demo || SET.feed === 'demo') return `<div class="banner"><b>DEMO</b> — نرخی زیندوو بەردەست نییە، داتای ساختە پیشان دەدرێت. هیچ بڕیارێکی بازرگانی لەسەر مەدە.${SET.feed === 'auto' ? ' <button class="lnk" data-act="retry">دووبارە هەوڵبدەرەوە</button>' : ''}</div>`;
+  if (ST.series && ST.series.stale && !ST.series.closed) return '<div class="banner">داتا کۆنە — پەیوەندی بە سەرچاوەوە ناجێگیرە.</div>';
+  return '';
+}
+function otcNoteHTML() {
+  const s = ST.series;
+  if (s && s.src === 'otc') return '<div class="card note"><b class="u">نرخی ڕاستەقینەی OTC</b> — ئەم نرخە لە Pocket Option خۆیەوە دێت (لە سێرڤەری خۆتەوە)، نەک ئاماژەی بازاڕی ڕاستەقینە.</div>';
+  const fb = otcConfigured() && OTC.err ? '<br><span class="warn">سێرڤەری OTC ی خۆت وەڵامی نەدایەوە (' + OTC.err.replace(/[<>&"]/g, '').slice(0, 60) + ')، بۆیە ئاماژە بەکاردەهێنرێت.</span>' : '';
+  return '<div class="card note">نرخی OTC ی Pocket Option تەنها لەناو خۆیدا دروست دەکرێت. ئەپەکە نرخی بازاڕی ڕاستەقینەی هەمان جووت وەک ئاماژە بەکاردەهێنێت، بۆیە ڕەنگە لەگەڵ چارتەکەی Pocket Option کەمێک جیاواز بێت.' + fb + '</div>';
+}
+function analyzeHTML() {
+  const p = PAIR(ST.pair), s = ST.series, ex = EXP(ST.exp);
+  const price = s ? num(s.price, p.dp) : '—';
+  const srcName = !s ? '' : s.src === 'demo' ? 'DEMO' : s.src === 'binance' ? 'ئاماژەی ٢٤/٧' : s.src === 'otc' ? 'Pocket Option OTC' : 'Yahoo';
+  const real = fxClosedNow() ? 'داخراوە' : 'کراوەیە';
+  return `<div class="seg" role="tablist"><button class="${ST.mode === 'real' ? 'on' : ''}" data-act="mode" data-v="real">بازاڕی Real</button><button class="${ST.mode === 'otc' ? 'on' : ''}" data-act="mode" data-v="otc">بازاڕی OTC</button></div>
+  <div class="mini center">فۆرێکس ئێستا: <b class="${fxClosedNow() ? 'd' : 'u'}">${real}</b></div>
+  ${ST.mode === 'otc' ? otcNoteHTML() : ''}
+  <div class="card pairc"><button class="pairbtn" data-act="pair-open"><div><small>جووتی دراو</small><b class="num pname">${pairName(p, ST.mode)}</b></div>${icon.chev}</button>
+    <div class="pricebox"><div id="price" class="price num">${price}</div><small class="num">${srcName}${s && !s.closed ? '' : ' · داخراو'}</small></div>
+    <canvas id="chart" class="chart"></canvas>
+    <div class="legend"><span><i style="background:#f3d98b"></i>EMA 21</span><span><i style="background:rgba(212,175,55,.5)"></i>Bollinger</span><span class="num">مۆم: ${ex.base}m</span></div></div>
+  <div class="chips">${EXPIRIES.map(e => `<button class="chip ${e.s === ST.exp ? 'on' : ''}" data-act="exp" data-v="${e.s}"><span class="num">${e.label}</span></button>`).join('')}</div>
+  <div class="actions"><button class="btn gold" data-act="analyze" ${ST.busy ? 'disabled' : ''}>${ST.busy ? 'شیکار دەکرێت…' : 'شیکاری بکە'}</button>
+    <button class="btn ghost" data-act="scan" ${ST.scanning ? 'disabled' : ''}>باشترین هەل بدۆزەرەوە</button></div>
+  ${guardHTML()}
+  <div id="result">${resultHTML()}</div>`;
+}
+function sheetHTML() {
+  const q = ST.pickQ.trim().toLowerCase();
+  const rows = PAIRS.filter(p => !q || p.n.toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
+  const sc = ST.scan && ST.scan.mode === ST.mode ? new Map(ST.scan.rows.map(r => [r.p.id, r])) : new Map();
+  return `<div class="sheet"><div class="grab"></div><div class="sheethead"><h3>هەڵبژاردنی جووت</h3><button class="x" data-act="sheet-close" aria-label="داخستن">✕</button></div>
+    <input id="pq" class="search" dir="ltr" placeholder="EUR, JPY…" value="${ST.pickQ.replace(/"/g, '&quot;')}">
+    <div class="plist">${rows.map(p => { const r = sc.get(p.id); return `<button class="prow ${p.id === ST.pair ? 'on' : ''}" data-act="pair-pick" data-v="${p.id}"><b class="num">${pairName(p, ST.mode)}</b>${r && !r.err && !r.closed ? `<span class="num px">${num(r.price, p.dp)}</span><span class="num chg ${r.chg >= 0 ? 'u' : 'd'}">${pctTxt(r.chg)}</span>${r.best ? `<i class="dot ${r.best.tier}"></i>` : ''}` : '<span class="mut">—</span>'}</button>`; }).join('')}</div></div>`;
+}
+let sheetOpen = false;
+function render() {
+  const v = $('#view'); if (!v) return;
+  v.innerHTML = ST.tab === 'analyze' ? analyzeHTML() : ST.tab === 'scan' ? scanHTML() : ST.tab === 'journal' ? journalHTML() : settingsHTML();
+  $('#banner').innerHTML = bannerHTML();
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === ST.tab));
+  const sh = $('#sheetWrap'); sh.className = sheetOpen ? 'open' : ''; sh.innerHTML = sheetOpen ? '<div class="scrim" data-act="sheet-close"></div>' + sheetHTML() : '';
+  const chip = $('#feedChip'); const live = !(FEED.demo || SET.feed === 'demo');
+  chip.className = 'chip2 ' + (live ? 'live' : 'demo'); chip.textContent = live ? ((FEED.liveOK || (FEED.otcOK && ST.mode === 'otc')) ? 'LIVE' : 'READY') : 'DEMO';
+  if (ST.tab === 'analyze') requestAnimationFrame(drawChart);
+  applyFlash();
+}
+function paintProgress() { const b = $('#progBar'); if (b) b.style.width = ((ST.prog || 0) / PAIRS.length * 100) + '%'; const s = document.querySelector('.sug .mini'); if (s && ST.scanning) s.textContent = (ST.prog || 0) + '/' + PAIRS.length + ' جووت'; }
+
+
+/* =====================================================================
+   TRADE JOURNAL + RISK GUARD
+   Every trade the user logs is settled automatically from the price feed after expiry (or by hand, because the
+   broker's own price is the truth) — so the app measures its REAL hit rate against break-even instead of guessing.
+   ===================================================================== */
+const JR = { items: [], cfg: { stake: 10, streak: 3, daily: 5 }, confirm: false, copied: '' };
+try { const j = JSON.parse(localStorage.getItem('aurum.journal') || 'null'); if (j) { JR.items = Array.isArray(j.items) ? j.items : []; Object.assign(JR.cfg, j.cfg || {}); } } catch (e) {}
+const jSave = () => { try { localStorage.setItem('aurum.journal', JSON.stringify({ items: JR.items.slice(0, 600), cfg: JR.cfg })); } catch (e) {} };
+const wilsonUp = (w, n, z) => 1 - wilsonLo(n - w, n, z);
+const tierKey = it => it.tier === 'signal' ? 'signal' : (it.grade === 'A' ? 'weakA' : 'weakB');
+const TIERNAME = { signal: 'پشتڕاستکراو', weakA: 'پلە A · ناپشتڕاستکراو', weakB: 'پلە B · لاواز' };
+const jUnits = it => it.st === 'win' ? it.payout / 100 : it.st === 'loss' ? -1 : 0;
+const jClosed = () => JR.items.filter(x => x.st === 'win' || x.st === 'loss' || x.st === 'tie');
+function jAgg(list) {
+  let w = 0, l = 0, t = 0, u = 0;
+  for (const x of list) { if (x.st === 'win') w++; else if (x.st === 'loss') l++; else if (x.st === 'tie') t++; u += jUnits(x); }
+  return { w, l, t, n: w + l, u, hit: w + l ? w / (w + l) : NaN };
+}
+function guardState() {
+  const done = jClosed().filter(x => x.st !== 'tie').sort((a, b) => b.t0 - a.t0), out = [];
+  let streak = 0; for (const x of done) { if (x.st === 'loss') streak++; else break; }
+  if (streak >= JR.cfg.streak) out.push(`${streak} دۆڕان لە ڕیز`);
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const today = jAgg(jClosed().filter(x => x.t0 >= d0.getTime() / 1000));
+  if (today.u <= -JR.cfg.daily) out.push(`زەرەری ئەمڕۆ ${Math.abs(today.u).toFixed(1)} هەڵکشان (سنووری ${JR.cfg.daily})`);
+  return { tripped: out.length > 0, reasons: out, streak, today };
+}
+function guardHTML() {
+  const g = guardState(); if (!g.tripped) return '';
+  return `<div class="card warnbox stop"><h3>✋ ڕاوەستە — ئەمڕۆ بەسە</h3><p class="txt">${g.reasons.join(' · ')}. دوای دۆڕان زۆرجار خەڵک بڕیاری خراپتر دەدەن. ئەپەکە ناتوانێت ڕێگرت لێ بکات، بەڵام باشترین کار ئێستا پشووە و بێ بازرگانی کردنە.</p></div>`;
+}
+function jExitPrice(series, tE) {
+  const cs = series.candles;
+  for (let i = cs.length - 1; i >= 0; i--) {
+    const k = cs[i];
+    if (k.t <= tE) { if (tE >= k.t + 60 + 20) return null; return k.o + (k.c - k.o) * Math.min(1, (tE - k.t) / 60); }
+  }
+  return null;
+}
+let jBusy = false;
+async function jResolve() {
+  if (jBusy) return; const now = nowSec();
+  const due = JR.items.filter(x => x.st === 'open' && now >= x.tE + 70 && now - (x.lt || 0) >= 25);
+  if (!due.length) return;
+  jBusy = true; let changed = false;
+  try {
+    for (const x of due) {
+      x.lt = now; x.tries = (x.tries || 0) + 1;
+      try {
+        const s = await getSeries(PAIR(x.pair), x.mode, true);
+        if (s.src === 'demo') { x.st = 'void'; changed = true; continue; }
+        const px = jExitPrice(s, x.tE);
+        if (px != null && isFinite(px)) { x.exit = px; x.st = px === x.entry ? 'tie' : ((px > x.entry) === (x.dir > 0) ? 'win' : 'loss'); x.auto = true; changed = true; }
+        else if (now - x.tE > 1800 || x.tries > 12) { x.st = 'nores'; changed = true; }
+      } catch (e) { if (x.tries > 12) { x.st = 'nores'; changed = true; } }
+    }
+  } finally { jBusy = false; }
+  if (changed) { jSave(); if (ST.tab === 'journal' || ST.tab === 'analyze') { const a = document.activeElement; if (!(a && a.tagName === 'INPUT')) render(); } }
+}
+function jRow(x) {
+  const p = PAIR(x.pair), open = x.st === 'open' || x.st === 'nores';
+  const res = x.st === 'win' ? '<span class="jchip u">بردنەوە</span>' : x.st === 'loss' ? '<span class="jchip d">دۆڕان</span>' : x.st === 'tie' ? '<span class="jchip n">یەکسان</span>' : x.st === 'nores' ? '<span class="jchip n">ئەنجام نەدۆزرایەوە</span>' : `<span class="jchip o jcd" data-t="${x.tE}">…</span>`;
+  const when = new Date(x.t0 * 1000).toLocaleString('en-GB', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const btns = open ? `<div class="jbtns"><button class="mini-btn u" data-act="jset" data-id="${x.id}" data-v="win">بردمەوە</button><button class="mini-btn d" data-act="jset" data-id="${x.id}" data-v="loss">دۆڕام</button><button class="mini-btn" data-act="jset" data-id="${x.id}" data-v="tie">یەکسان</button></div>` : `<div class="jbtns"><button class="mini-btn" data-act="jcycle" data-id="${x.id}">ڕاستکردنەوەی ئەنجام</button></div>`;
+  return `<div class="jrow"><div class="sr1"><b class="num">${pairName(p, x.mode)}</b><span class="pill num">${EXP(x.exp) ? EXP(x.exp).label : x.exp + 's'}</span><span class="dirtag ${x.dir > 0 ? 'u' : 'd'}">${x.dir > 0 ? '▲ UP' : '▼ DOWN'}</span>${res}</div>
+    <div class="mini"><span class="num">${when}</span> · ${TIERNAME[tierKey(x)]} · هێز <span class="num">${x.str}</span>${x.exit != null ? ` · <span class="num">${x.entry.toFixed(p.dp)} → ${(+x.exit).toFixed(p.dp)}</span>${x.auto ? ' (خۆکار)' : ''}` : ''}</div>${btns}</div>`;
+}
+function journalHTML() {
+  const all = jClosed(), A = jAgg(all), be = breakEven(SET.payout), g = guardState();
+  const z = 1.64, lo = A.n ? wilsonLo(A.w, A.n, z) : NaN, up = A.n ? wilsonUp(A.w, A.n, z) : NaN;
+  let verdict = '', vcls = '';
+  if (A.n < 30) { verdict = `نموونەکە زۆر کەمە (${A.n} ترەید). بۆ ئەوەی بزانیت ئەپەکە بۆ تۆ کار دەکات یان نا، لانی کەم ٣٠ ترەید، باشتر ١٠٠ ترەید، تۆمار بکە — ئەویش بە ڕێژەی Demo یان بڕێکی زۆر بچووک.`; vcls = 'n'; }
+  else if (up < be) { verdict = 'ئەنجامەکانت لە خاڵی یەکسانبوون کەمترە. بەردەوامبوون بەم شێوەیە بە درێژایی کات زەرەرە — ڕاوەستە، یان تەنها لەسەر Demo بەردەوام بە.'; vcls = 'd'; }
+  else if (lo > be) { verdict = 'تا ئێستا لە سەرووی خاڵی یەکسانبوونیت. ئەمە نموونەیەکی کورتە و دەکرێت شانس بێت: بڕی ترەیدەکە زیاد مەکە و ئەنجامەکان بەردەوام بپشکنە.'; vcls = 'u'; }
+  else { verdict = 'هێشتا ڕوون نییە — ئەنجامەکانت لەگەڵ خاڵی یەکسانبوون دەگونجێن. زیاتر ترەید تۆمار بکە.'; vcls = 'n'; }
+  const net$ = A.u * JR.cfg.stake;
+  const byTier = ['signal', 'weakA', 'weakB'].map(k => { const a = jAgg(all.filter(x => tierKey(x) === k)); return `<div class="jt"><span>${TIERNAME[k]}</span><b class="num ${a.n && a.hit >= be ? 'u' : a.n ? 'd' : ''}">${a.n ? (a.hit * 100).toFixed(0) + '%' : '—'}</b><small class="num">${a.w}/${a.n}</small></div>`; }).join('');
+  const byMode = ['real', 'otc'].map(k => { const a = jAgg(all.filter(x => x.mode === k)); return `<div class="jt"><span>${k === 'real' ? 'Real' : 'OTC'}</span><b class="num ${a.n && a.hit >= be ? 'u' : a.n ? 'd' : ''}">${a.n ? (a.hit * 100).toFixed(0) + '%' : '—'}</b><small class="num">${a.w}/${a.n}</small></div>`; }).join('');
+  const open = JR.items.filter(x => x.st === 'open' || x.st === 'nores'), done = JR.items.filter(x => x.st === 'win' || x.st === 'loss' || x.st === 'tie');
+  return `${guardHTML()}
+  <div class="card"><div class="sectitle"><h3>ئەنجامی ڕاستەقینەی تۆ</h3><small class="num">${A.n} ترەید</small></div>
+    <div class="btnum"><b class="num ${A.n ? (A.hit >= be ? 'u' : 'd') : ''}">${A.n ? (A.hit * 100).toFixed(1) + '%' : '—'}</b><span class="num">${A.w} بردنەوە / ${A.l} دۆڕان${A.t ? ' / ' + A.t + ' یەکسان' : ''}</span></div>
+    <div class="meter"><i style="width:${A.n ? A.hit * 100 : 0}%"></i><s style="inset-inline-start:${be * 100}%"></s></div>
+    <div class="mlab"><span>٠</span><span>خاڵی یەکسانبوون <b class="num">${(be * 100).toFixed(1)}%</b></span><span>١٠٠</span></div>
+    ${A.n ? `<div class="mini">ئەگەری ڕاستەقینەی ڕێژەی بردنەوە (٩٠٪): <b class="num">${(lo * 100).toFixed(0)}% – ${(up * 100).toFixed(0)}%</b></div>` : ''}
+    <div class="mini">قازانج/زەرەر: <b class="num ${A.u >= 0 ? 'u' : 'd'}">${A.u >= 0 ? '+' : '−'}${Math.abs(A.u).toFixed(2)} هەڵکشان</b> · بە بڕی <span class="num">$${JR.cfg.stake}</span> ≈ <b class="num ${net$ >= 0 ? 'u' : 'd'}">${net$ >= 0 ? '+' : '−'}$${Math.abs(net$).toFixed(1)}</b></div>
+    <div class="verdict ${vcls}">${verdict}</div></div>
+  <div class="card"><div class="sectitle"><h3>بەپێی جۆری سیگناڵ</h3></div><div class="jtiers">${byTier}</div>
+    <div class="mini">ئەمە پیشانت دەدات سیگناڵی پشتڕاستکراو بەڕاستی لە لاوازەکان باشترە یان نا.</div>
+    <div class="sectitle" style="margin-top:12px"><h3>بەپێی بازاڕ</h3></div><div class="jtiers two">${byMode}</div></div>
+  ${open.length ? `<div class="card"><div class="sectitle"><h3>ترەیدە کراوەکان</h3><small class="num">${open.length}</small></div><div class="jlist">${open.map(jRow).join('')}</div><div class="mini">ئەنجام دوای کۆتایی ماوەکە خۆکار دەزانرێت. لە OTC دا نرخی ئاماژە لەگەڵ Pocket Option یەک ناگرێتەوە، بۆیە ئەگەر جیاواز بوو بە دەست ڕاستی بکەرەوە.</div></div>` : ''}
+  <div class="card"><div class="sectitle"><h3>مێژوو</h3><small class="num">${done.length}</small></div>
+    ${done.length ? `<div class="jlist">${done.slice(0, 40).map(jRow).join('')}</div>` : '<div class="mini">هێشتا هیچ ترەیدێکی تەواوبوو نییە. لە شاشەی شیکاری دوای هەر ترەیدێک دوگمەی «تۆماری بکە» دابگرە.</div>'}</div>
+  <div class="card"><div class="sectitle"><h3>پارێزەری مەترسی</h3></div>
+    <label class="fld"><span>بڕی ترەیدێک ($)</span><input id="j_stake" type="number" inputmode="decimal" min="1" step="1" value="${JR.cfg.stake}"></label>
+    <label class="fld"><span>ڕاوەستان دوای چەند دۆڕان لە ڕیز</span><input id="j_streak" type="number" inputmode="numeric" min="2" max="10" step="1" value="${JR.cfg.streak}"></label>
+    <label class="fld"><span>ڕاوەستان کاتێک زەرەری ئەمڕۆ گەیشتە (هەڵکشان)</span><input id="j_daily" type="number" inputmode="decimal" min="1" max="50" step="1" value="${JR.cfg.daily}"></label>
+    <div class="mini">«هەڵکشان» = بڕی یەک ترەید. دوای ئەم سنوورانە ئاگادارییەکی سووری گەورە لە شاشەی شیکاری پیشان دەدرێت. هەرگیز بڕەکە دوای دۆڕان زیاد مەکە (Martingale).</div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" data-act="jcopy">${JR.copied || 'کۆپی ژورنال (CSV)'}</button><button class="btn ghost" data-act="jclear">${JR.confirm ? 'دڵنیایت؟ دووبارە دابگرە' : 'سڕینەوەی هەموو تۆمارەکان'}</button></div>
+    <div class="mini">ژورنالەکە تەنها لەسەر ئەم ئامێرە/ئەم براوزەرە دەمێنێتەوە. ناو Telegram و براوزەر دوو شوێنی جیاوازن.</div></div>`;
+}
+const jCSV = () => 'time,pair,mode,expiry_s,dir,tier,grade,strength,entry,exit,result,payout\n' + JR.items.map(x => [new Date(x.t0 * 1000).toISOString(), x.pair, x.mode, x.exp, x.dir > 0 ? 'UP' : 'DOWN', x.tier, x.grade || '', x.str, x.entry, x.exit != null ? x.exit : '', x.st, x.payout].join(',')).join('\n');
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, v = t.dataset.v;
+  if (a === 'tab') { ST.tab = v; render(); }
+  else if (a === 'mode') { ST.mode = v; SET.mode = v; saveSet(); ST.res = null; ST.series = null; ST.tab = 'analyze'; render(); loadSeries(false).then(render).catch(() => {}); }
+  else if (a === 'exp') { ST.exp = +v; SET.exp = ST.exp; saveSet(); ST.res = null; render(); }
+  else if (a === 'pair-open') { sheetOpen = true; ST.pickQ = ''; render(); }
+  else if (a === 'sheet-close') { sheetOpen = false; render(); }
+  else if (a === 'pair-pick') { ST.pair = v; SET.pair = v; saveSet(); sheetOpen = false; ST.res = null; ST.series = null; render(); loadSeries(false).then(render).catch(() => {}); }
+  else if (a === 'analyze') doAnalyze(false);
+  else if (a === 'scan') runScan(false);
+  else if (a === 'goto') { ST.pair = t.dataset.p; ST.exp = +t.dataset.e; SET.pair = ST.pair; SET.exp = ST.exp; saveSet(); ST.tab = 'analyze'; ST.res = null; ST.series = null; render(); doAnalyze(false); }
+  else if (a === 'retry') { OTC.fail = {}; OTC.err = ''; FEED.demo = false; FEED.liveOK = false; FEED.lastGood = ''; CACHE.clear(); ST.res = null; ST.series = null; render(); loadSeries(true).then(render).catch(render); }
+  else if (a === 'otctest') {
+    ST.otcMsg = { k: 'busy', t: 'خەریکی تاقیکردنەوەیە… (دەکرێت تا ١ خولەک بخایەنێت)' }; render();
+    try {
+      if (!otcConfigured()) throw new Error('یەکەم ناونیشانی سێرڤەر و کلیل بنووسە.');
+      try { await fetchText(otcBase() + '/health', 25000); } catch (er) { throw new Error('سێرڤەرەکە وەڵام نادات. ئەگەر تازە دروستت کردووە ١–٢ خولەک چاوەڕێ بکە، یان ناونیشانەکە بپشکنە.'); }
+      let j;
+      try { j = await otcGet('/candles?asset=EURUSD&n=120', 45000); } catch (er) {
+        const m = String(er && er.message || er);
+        throw new Error(m.includes('401') ? 'کلیلەکە هەڵەیە.' : m.includes('503') ? 'سێرڤەرەکە ڕێکنەخراوە (PO_SSID یان APP_KEY نییە).' : m.includes('502') ? 'سێرڤەرەکە کار دەکات، بەڵام Pocket Option داتای نەدا. SSID ڕەنگە بەسەرچووبێت یان هەڵە بێت.' : 'هەڵە: ' + m);
+      }
+      const c = (j.c || []), last = c[c.length - 1];
+      if (!last) throw new Error('هیچ مۆمێک نەگەڕایەوە.');
+      ST.otcMsg = { k: 'ok', t: '✓ کار دەکات — ' + c.length + ' مۆمی OTC، نرخی EUR/USD OTC: ' + num(last[4], 5) };
+      OTC.fail = {}; OTC.err = ''; CACHE.clear();
+    } catch (er) { ST.otcMsg = { k: 'err', t: String(er && er.message || er).replace(/[<>&]/g, '') }; }
+    render();
+  }
+  else if (a === 'sf') { const k = t.dataset.k; ST.sf[k] = k === 'tier' ? v : +v; render(); }
+  else if (a === 'jlog') {
+    const r = ST.res, sr = ST.series;
+    if (!r || !r.sig || !r.sig.dir || !sr || sr.src === 'demo') return;
+    const now = Math.floor(nowSec());
+    if (JR.items.some(x => x.pair === ST.pair && x.mode === ST.mode && x.exp === r.ex.s && x.dir === r.sig.dir && now - x.t0 < 20)) { t.textContent = '✓ تۆمار کرا'; return; }
+    JR.items.unshift({ id: now + '-' + Math.random().toString(36).slice(2, 6), pair: ST.pair, mode: ST.mode, exp: r.ex.s, dir: r.sig.dir, tier: r.tier, grade: r.sig.grade || 'B', str: Math.round(r.sig.strength), t0: now, tE: now + r.ex.s, entry: sr.price, payout: SET.payout, src: sr.src, st: 'open', tries: 0 });
+    jSave(); haptic('ok'); t.textContent = '✓ تۆمار کرا — ئەنجامەکەی لە تابی «ژورنال» دەبینیت'; t.classList.add('done');
+  }
+  else if (a === 'jset') { const x = JR.items.find(i => i.id === t.dataset.id); if (x) { x.st = v; x.auto = false; jSave(); render(); } }
+  else if (a === 'jcycle') { const x = JR.items.find(i => i.id === t.dataset.id); if (x) { x.st = x.st === 'win' ? 'loss' : x.st === 'loss' ? 'tie' : 'win'; x.auto = false; jSave(); render(); } }
+  else if (a === 'jclear') { if (!JR.confirm) { JR.confirm = true; render(); setTimeout(() => { if (JR.confirm) { JR.confirm = false; if (ST.tab === 'journal') render(); } }, 5000); } else { JR.items = []; JR.confirm = false; jSave(); render(); } }
+  else if (a === 'jcopy') { try { await navigator.clipboard.writeText(jCSV()); JR.copied = 'کۆپی کرا ✓'; } catch (er) { JR.copied = 'کۆپی نەکرا'; } render(); setTimeout(() => { JR.copied = ''; if (ST.tab === 'journal') render(); }, 2500); }
+  else if (a === 'copyw') { try { await navigator.clipboard.writeText(WORKER); t.textContent = 'کۆپی کرا ✓'; } catch (er) { t.textContent = 'کۆدەکە دیاری بکە و کۆپی بکە'; } }
+});
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 's_payout') { SET.payout = clamp(+e.target.value || 92, 50, 99); saveSet(); }
+  else if (id === 's_thr') { SET.thr = +e.target.value; $('#thrV').textContent = SET.thr; saveSet(); ST.scan = null; ST.res = null; }
+  else if (id === 's_proxy') { SET.proxy = e.target.value.trim(); saveSet(); }
+  else if (id === 's_otcurl') { SET.otcUrl = e.target.value.trim(); saveSet(); CACHE.clear(); OTC.fail = {}; ST.otcMsg = null; }
+  else if (id === 's_otckey') { SET.otcKey = e.target.value.trim(); saveSet(); CACHE.clear(); OTC.fail = {}; ST.otcMsg = null; }
+  else if (e.target.dataset && e.target.dataset.hp) {
+    const pid = e.target.dataset.hp, hid = new Set(SET.hidden || []);
+    if (e.target.checked) hid.delete(pid); else { if (ALLPAIRS.length - hid.size <= 1) { e.target.checked = true; return; } hid.add(pid); }
+    SET.hidden = [...hid]; applyHidden();
+    if (!PAIRS.some(p => p.id === ST.pair)) { ST.pair = PAIRS[0].id; SET.pair = ST.pair; ST.res = null; ST.series = null; }
+    saveSet(); ST.scan = null; ST.prevKeys = null; render();
+  }
+  else if (id === 's_autoscan') { SET.autoScan = e.target.checked; saveSet(); ST.autoB = 0; if (SET.autoScan) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {} } }
+  else if (id === 's_alert') { SET.alertOn = e.target.checked; saveSet(); if (SET.alertOn) { haptic('ok'); beep(); } }
+  else if (id === 's_auto') { SET.autoRe = e.target.checked; saveSet(); }
+  else if (id === 'j_stake') { JR.cfg.stake = clamp(+e.target.value || 10, 1, 100000); jSave(); }
+  else if (id === 'j_streak') { JR.cfg.streak = clamp(Math.round(+e.target.value) || 3, 2, 10); jSave(); }
+  else if (id === 'j_daily') { JR.cfg.daily = clamp(+e.target.value || 5, 1, 50); jSave(); }
+  else if (id === 'pq') { ST.pickQ = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#pq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 's_feed') { SET.feed = e.target.value; FEED.demo = SET.feed === 'demo'; saveSet(); CACHE.clear(); ST.series = null; ST.res = null; render(); }
+  if (e.target.id === 's_payout') render();
+  if (e.target.id && e.target.id.startsWith('j_')) render();
+});
+window.addEventListener('resize', () => requestAnimationFrame(drawChart));
+
+/* ---------- live loops ---------- */
+function loop1s() {
+  const now = nowSec(); $('#clock').textContent = new Date().toLocaleTimeString('en-GB');
+  if (ST.tab === 'journal') {
+    document.querySelectorAll('.jcd').forEach(el => { const left = +el.dataset.t - now; el.textContent = left > 0 ? 'ماوە ' + mmss(left) : 'ئەنجام دەزانرێت…'; });
+    return;
+  }
+  if (ST.tab !== 'analyze') return;
+  const ex = EXP(ST.exp), tfs = ex.base * 60, b = Math.floor(now / tfs);
+  const cd = $('#cdTxt'), r = ST.res;
+  if (cd && r && r.tier) {
+    const el = now % tfs, fresh = el <= (tfs >= 300 ? 45 : 20);
+    if (r.tier === 'wait') cd.textContent = mmss(tfs - el);
+    else cd.textContent = fresh ? 'ئێستا!' : 'دوای ' + mmss(tfs - el);
+    const ea = $('#expAt'); if (ea) ea.textContent = hhmmss((fresh ? now : Math.ceil(now / tfs) * tfs) + ex.s);
+  }
+  if (ST.lastB && b !== ST.lastB && SET.autoRe && ST.res && !ST.res.closed && !ST.busy) {
+    setTimeout(() => doAnalyze(true), 2500);
+  }
+  ST.lastB = b;
+}
+async function pollLoop() {
+  if (document.hidden || ST.tab !== 'analyze' || ST.busy || !ST.series || ST.series.closed) return;
+  try {
+    const px = await pollPrice(PAIR(ST.pair), ST.mode, ST.series);
+    if (!(px > 0)) return;
+    const old = ST.series.price; patchTick(ST.series, px);
+    const el = $('#price'); if (el) { el.textContent = num(px, PAIR(ST.pair).dp); el.classList.remove('fu', 'fd'); void el.offsetWidth; if (px !== old) el.classList.add(px > old ? 'fu' : 'fd'); }
+    drawChart();
+  } catch (e) {}
+}
+
+/* ---------- boot ---------- */
+(function boot() {
+  try {
+    const s = document.createElement('script'); s.src = 'https://telegram.org/js/telegram-web-app.js'; s.async = true;
+    s.onload = () => { try { const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); tg.setHeaderColor('#080706'); tg.setBackgroundColor('#080706'); } catch (e) {} };
+    document.head.appendChild(s);
+  } catch (e) {}
+  if (SET.feed === 'demo') FEED.demo = true;
+  render();
+  loadSeries(false).then(() => { render(); }).catch(() => { render(); });
+  setInterval(loop1s, 1000); setInterval(pollLoop, 5000); setInterval(jResolve, 6000); setInterval(autoScanTick, 2000); setTimeout(jResolve, 1500);
+})();
+
+document.getElementById('i1').innerHTML = icon.an; document.getElementById('i2').innerHTML = icon.sc; document.getElementById('i3').innerHTML = icon.st; document.getElementById('i4').innerHTML = icon.jr;
+</script>
+</body>
+</html>
