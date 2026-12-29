@@ -173,6 +173,12 @@ details>summary.sectitle::after{content:'▾';color:#8b8470;margin-inline-start:
 /* v8 — OTC engine box */
 .otcbox{margin-top:10px;padding:10px 12px;border:1px solid rgba(212,175,55,.28);border-radius:12px;background:rgba(212,175,55,.06);font-size:13px;line-height:1.7}
 .otcbox .mini{margin-top:4px}
+.rdgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.rdc{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border:1px solid rgba(212,175,55,.2);border-radius:10px;background:rgba(0,0,0,.25)}
+.rdc small{opacity:.8}
+.rdc b{font-size:14px}
+.rdc b.u{color:#4cd08a}.rdc b.d{color:#ff6b6b}.rdc b.n{opacity:.7}
+.rdc span{font-size:11px;opacity:.75}
 
 </style>
 </head>
@@ -202,7 +208,7 @@ details>summary.sectitle::after{content:'▾';color:#8b8470;margin-inline-start:
 <script>
 /* =====================================================================
    AURUM ENGINE — indicators, confluence scoring, self back-test
-   (no RSI anywhere; short-expiry oriented)
+   (short-expiry oriented; RSI is used only by the 'read' strategy)
    ===================================================================== */
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sgn = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
@@ -362,6 +368,7 @@ function character(X, i, k) {
    (continue vs reverse). Trend components only matter when the pair is in "continue" mode; band-extreme / rejection
    components lead when it is in "reverse" mode; if neither habit is measurable the answer is WAIT. */
 function signalAt(X, i, P) {
+  if (P.strat === 'read') return signalRead(X, i, P);
   if (P.strat === 'short') return signalShort(X, i, P);
   if (P.strat === 'otc') return signalOtc(X, i, P);
   if (i < X.warm || i >= X.n) return null;
@@ -528,6 +535,76 @@ function signalShort(X, i, P) {
   };
 }
 
+
+/* =====================================================================
+   STRATEGY "read" — eight plain readings that vote, as in popular signal bots: higher-timeframe trend, EMA 50/200, momentum (MACD + 3-bar move),
+   RSI 14 above/below 50, the last candle's move, room to the nearest support/resistance, the trading session (London / New York) and a fast
+   summary (EMA 9/21 + price). Seven readings point UP / DOWN / neutral; the session reading only says whether the market is active.
+   Nothing is tuned and nothing is learned: it is a fixed rule set. It is still judged by the SAME out-of-sample style back-test as every other
+   strategy (pair × expiry history, Wilson lower bound against break-even), and the Lab / journal compare it with the learned strategy.
+   ===================================================================== */
+function readPack(X) {
+  if (X._rd) return X._rd;
+  const n = X.n, c = X.c, rsi = new Float64Array(n).fill(NaN);
+  if (n > 15) {
+    let g = 0, ls = 0;
+    for (let i = 1; i <= 14; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else ls -= d; }
+    g /= 14; ls /= 14; rsi[14] = ls === 0 ? 100 : 100 - 100 / (1 + g / ls);
+    for (let i = 15; i < n; i++) {
+      const d = c[i] - c[i - 1];
+      g = (g * 13 + (d > 0 ? d : 0)) / 14; ls = (ls * 13 + (d < 0 ? -d : 0)) / 14;
+      rsi[i] = ls === 0 ? 100 : 100 - 100 / (1 + g / ls);
+    }
+  }
+  return (X._rd = { e200: EMA(c, 200), rsi });
+}
+const readSession = t => { const h = new Date(t * 1000).getUTCHours(); return h >= 7 && h < 17; };      // London + New York hours (UTC)
+function signalRead(X, i, P) {
+  if (i < X.warm || i >= X.n) return null;
+  const a = X.atr[i], A = X.adx[i];
+  if (!(a > 0) || isNaN(A)) return null;
+  const R = readPack(X), c = X.c, o = X.o, h = X.h, l = X.l;
+  const dz = (v, z) => v > z ? 1 : v < -z ? -1 : 0;
+  const hasE = i >= 200, rsiV = R.rsi[i];
+  const dTrend = dz(X.hf[i] - X.hs[i], 0.1 * a);
+  const dEma = hasE ? dz(X.e50[i] - R.e200[i], 0.05 * a) : 0;
+  const hs = dz(X.hist[i], 0.02 * a), mv3 = dz(c[i] - c[i - 3], 0.1 * a);
+  const dMom = hs !== 0 && hs === mv3 ? hs : 0;
+  const dRsi = isNaN(rsiV) ? 0 : rsiV > 52 ? 1 : rsiV < 48 ? -1 : 0;
+  const body = c[i] - o[i], dMove = Math.abs(body) >= 0.25 * a ? sgn(body) : 0;
+  const sr = srAt(X, i, a), roomUp = isNaN(sr.R) ? 9 : (sr.R - c[i]) / a, roomDn = isNaN(sr.S) ? 9 : (c[i] - sr.S) / a;
+  const dLevel = roomUp >= 1 && roomUp > roomDn * 1.3 ? 1 : roomDn >= 1 && roomDn > roomUp * 1.3 ? -1 : 0;
+  const dSum = (X.e9[i] > X.e21[i] && c[i] > X.e9[i]) ? 1 : (X.e9[i] < X.e21[i] && c[i] < X.e9[i]) ? -1 : 0;
+  const sess = readSession(X.t[i]);
+  const votes = [dTrend, dEma, dMom, dRsi, dMove, dLevel, dSum];
+  const sum = votes.reduce((s, v) => s + v, 0), dir0 = sgn(sum);
+  const dirAgree = dir0 ? votes.filter(v => v === dir0).length : 0;
+  const agree = dirAgree + (sess ? 1 : 0), strength = 100 * agree / 8;
+  const list = [
+    { key: 'rd_trend', d: dTrend, w: 1, v: (X.hf[i] - X.hs[i]) / a }, { key: 'rd_ema', d: dEma, w: 1, v: hasE ? (X.e50[i] - R.e200[i]) / a : NaN },
+    { key: 'rd_mom', d: dMom, w: 1, v: X.hist[i] / a }, { key: 'rd_rsi', d: dRsi, w: 1, v: rsiV },
+    { key: 'rd_move', d: dMove, w: 1, v: body }, { key: 'rd_level', d: dLevel, w: 1, v: dLevel < 0 ? c[i] - sr.S : sr.R - c[i], up: roomUp, dn: roomDn },
+    { key: 'rd_sess', d: 0, w: 1, v: sess ? 1 : 0, ok: sess }, { key: 'rd_sum', d: dSum, w: 1, v: 0 },
+  ];
+  let gate = null, sumA = 0, cntA = 0;
+  for (let j = Math.max(0, i - 100); j <= i; j++) if (X.atr[j] > 0) { sumA += X.atr[j]; cntA++; }
+  const atrRatio = cntA ? a / (sumA / cntA) : 1;
+  if (atrRatio < 0.6) gate = 'dead';
+  else if ((h[i] - l[i]) > 3.2 * a) gate = 'spike';
+  else if (dir0 === 0 || dirAgree < 4) gate = 'low';
+  const soft = [];
+  if (!gate) {
+    if (dirAgree < 5) soft.push('rdAgree');                       // fewer than 5 of the 7 directional readings agree
+    if (dTrend === -dir0 && dTrend !== 0) soft.push('rdHtf');     // the higher-timeframe trend points the other way
+    if (strength < P.thr) soft.push('weak');
+  }
+  const grade = gate ? null : (soft.length ? 'B' : 'A');
+  return {
+    i, dir: gate ? 0 : dir0, rawDir: dir0, score: dir0 * strength, strength, agree, nAct: 8, regime: A >= 23 ? 'trend' : (A < 18 ? 'range' : 'mixed'), gate, grade, soft, list, mode: 'read',
+    info: { adx: A, pb: X.bb.pb[i], atr: a, atrRatio, pattern: '', sr: '', R: sr.R, S: sr.S, roc3: (c[i] - c[i - 3]) / a, rho: 0, t: 0 },
+  };
+}
+
 /* =====================================================================
    OTC ENGINE — for Pocket Option's OTC prices (made by the broker, not by the forex market).
    Nothing about forex behaviour is assumed. A bank of simple causal rules — "after THIS just happened, follow it / fade it" — is scored on the
@@ -545,15 +622,21 @@ const OTC_CONDS = [
   { id: 'trend', f: (X, i) => (X.e9[i] > X.e21[i] && X.e21[i] > X.e50[i] && X.c[i] > X.e9[i]) ? 1 : (X.e9[i] < X.e21[i] && X.e21[i] < X.e50[i] && X.c[i] < X.e9[i]) ? -1 : 0 },   // EMAs stacked
 ];
 const OTC_RULES = []; for (const c of OTC_CONDS) for (const s of [1, -1]) OTC_RULES.push({ id: c.id + (s > 0 ? '+' : '-'), cond: c.id, s });   // '+' = follow the condition's side, '-' = fade it
+/* Real-market version ("learned strategy"): the same rule bank, but every rule may also be limited to one UTC session — Asia 00–07, London 07–12, New York 12–17, evening 17–24 —
+   because on the real forex market the behaviour after a move differs a lot between sessions. Rule id = cond + sign + '@' + session (e.g. 'dec12-@L'). */
+const OTC_SES = 'ALNE', SES_CN = { A: 'ئاسیا', L: 'لەندەن', N: 'نیویۆرک', E: 'ئێوارە' };
+const sessCode = t => { const h = new Date(t * 1000).getUTCHours(); return h < 7 ? 0 : h < 12 ? 1 : h < 17 ? 2 : 3; };
+const OTC_RULES_R = OTC_RULES.slice();      // time-of-day (session) rules were removed at the user's request: Real uses the same plain rule bank, learned from the Real data
+const otcRules = real => real ? OTC_RULES_R : OTC_RULES;
 const OTC_DESIGN = 3, OTC_AGE = 7200;   // pooled trades of other pairs count 1/3 each (pairs may be correlated, consecutive trades share bars); pool entries older than 2 h are ignored
 const otcHK = (base, k) => base + '|' + Math.max(1, k | 0 || 1);
 
 const OTCPOOL = { by: {} };   // by[pairId][hk] = { at: last bar time, r: { ruleId: [trades, wins] } }  — filled from every OTC series the app loads
 function otcPoolPut(pairId, hk, own, at) { (OTCPOOL.by[pairId] = OTCPOOL.by[pairId] || {})[hk] = { at, r: own.r }; }
 function otcPoolOthers(pairId, hk, refT) {
-  const sum = {}; let pairs = 0;
+  const sum = {}; let pairs = 0, R = String(pairId).charAt(0) === 'R' && String(pairId).charAt(1) === ':';
   for (const pid in OTCPOOL.by) {
-    if (pid === pairId) continue;
+    if (pid === pairId || (pid.charAt(0) === 'R' && pid.charAt(1) === ':') !== R) continue;       // Real and OTC statistics are never mixed
     const e = OTCPOOL.by[pid] && OTCPOOL.by[pid][hk]; if (!e || Math.abs(refT - e.at) > OTC_AGE) continue;
     pairs++; for (const id in e.r) { const a = sum[id] || (sum[id] = [0, 0]); a[0] += e.r[id][0]; a[1] += e.r[id][1]; }
   }
@@ -579,30 +662,42 @@ function otcConds(X) {
   for (const c of OTC_CONDS) { const d = new Int8Array(X.n); for (let i = X.warm; i < X.n; i++) d[i] = c.f(X, i) || 0; oc[c.id] = d; }
   return (X._oc = oc);
 }
+function otcSes(X) { if (X._ses) return X._ses; const s = new Uint8Array(X.n); for (let i = 0; i < X.n; i++) s[i] = sessCode(X.t[i]); return (X._ses = s); }
+function otcRuleDirs(X, rl) {                       // the rule's "condition side" per bar, limited to its session when it has one (the sign s is applied by the caller)
+  const base = otcConds(X)[rl.cond];
+  if (!rl.ses) return base;
+  const ch = X._ors || (X._ors = {}), key = rl.cond + '@' + rl.ses; if (ch[key]) return ch[key];
+  const ses = otcSes(X), code = OTC_SES.indexOf(rl.ses), d = new Int8Array(X.n);
+  for (let i = X.warm; i < X.n; i++) if (ses[i] === code) d[i] = base[i];
+  return (ch[key] = d);
+}
 function otcTfs(X) { let m = Infinity; for (let i = Math.max(1, X.n - 60); i < X.n; i++) { const d = X.t[i] - X.t[i - 1]; if (d > 0 && d < m) m = d; } return isFinite(m) ? m : 60; }
 // this series' own TRAIN-part record of every rule for trades k bars long
-function otcOwn(X, k) {
-  k = Math.max(1, k | 0 || 1); const oo = X._oo || (X._oo = {});
-  if (oo[k]) return oo[k];
-  const cut = X.warm + Math.floor((X.n - X.warm) * 0.55), tfs = otcTfs(X), oc = otcConds(X), r = {};
-  for (const c of OTC_CONDS) { const b = btSlice(X, oc[c.id], k, tfs, X.warm, cut); r[c.id + '+'] = [b.n, b.wins]; r[c.id + '-'] = [b.n, b.n - b.wins]; }   // fading = the same trades with every result flipped
-  return (oo[k] = { cut, tfs, r });
+function otcOwn(X, k, real) {
+  k = Math.max(1, k | 0 || 1); const oo = X._oo || (X._oo = {}), ok = k + (real ? 'R' : '');
+  if (oo[ok]) return oo[ok];
+  const cut = X.warm + Math.floor((X.n - X.warm) * 0.55), tfs = otcTfs(X), r = {};
+  for (const c of OTC_CONDS) for (const s of ['']) {
+    const sf = s ? '@' + s : '', b = btSlice(X, otcRuleDirs(X, { cond: c.id, ses: s }), k, tfs, X.warm, cut);
+    r[c.id + '+' + sf] = [b.n, b.wins]; r[c.id + '-' + sf] = [b.n, b.n - b.wins];     // fading = the same trades with every result flipped
+  }
+  return (oo[ok] = { cut, tfs, r });
 }
 function otcPick(X, P) {
-  const k = Math.max(1, P.k | 0 || 1), hk = otcHK(P.base || 1, k), pc = X._op || (X._op = {});
-  if (pc[hk]) return pc[hk];
-  const own = otcOwn(X, k), oth = P.pair != null ? otcPoolOthers(P.pair, hk, X.t[X.n - 1]) : { sum: {}, pairs: 0 };
+  const k = Math.max(1, P.k | 0 || 1), hk = otcHK(P.base || 1, k), real = !!P.real, pc = X._op || (X._op = {}), pkey = hk + (real ? 'R' : '');
+  if (pc[pkey]) return pc[pkey];
+  const own = otcOwn(X, k, real), oth = P.pair != null ? otcPoolOthers(P.pair, hk, X.t[X.n - 1]) : { sum: {}, pairs: 0 };
   let best = null; const good = [];
-  for (const rl of OTC_RULES) {
+  for (const rl of otcRules(real)) {
     const o = own.r[rl.id] || [0, 0], q = oth.sum[rl.id] || [0, 0], nE = o[0] + q[0] / OTC_DESIGN, wE = o[1] + q[1] / OTC_DESIGN;
     if (nE < 15) continue;
-    const hit = wE / nE, lo1 = wilsonLo(wE, nE, 1.0);
+    const hit = wE / nE, lo1 = wilsonLo(wE, nE, rl.ses ? 1.6 : 1.0);       // a session-limited rule has more freedom to look good by luck → stricter bar
     if (hit >= 0.52) good.push(rl.id);
-    if (!best || lo1 > best.lo1) best = { id: rl.id, cond: rl.cond, s: rl.s, nE, wE, hit, lo1, ownN: o[0], ownW: o[1], poolN: q[0], poolW: q[1] };
+    if (!best || lo1 > best.lo1) best = { id: rl.id, cond: rl.cond, s: rl.s, ses: rl.ses || '', nE, wE, hit, lo1, ownN: o[0], ownW: o[1], poolN: q[0], poolW: q[1] };
   }
   if (best && best.hit < 0.505) best = null;
   if (best) best.lo2 = wilsonLo(best.wE, best.nE, 2.0);
-  return (pc[hk] = { cut: own.cut, tfs: own.tfs, pairs: oth.pairs, best, good, hk });
+  return (pc[pkey] = { cut: own.cut, tfs: own.tfs, pairs: oth.pairs, best, good, hk });
 }
 const SOFT_OTC = ['noproof', 'own', 'weak'];
 function signalOtc(X, i, P) {
@@ -618,13 +713,13 @@ function signalOtc(X, i, P) {
   const b = pk.best;
   if (!b) { out.gate = 'noproof'; return out; }
   if (i < pk.cut) { out.gate = 'train'; return out; }                               // the TRAIN part is never traded (it chose the rule)
-  const oc = otcConds(X), d0 = b.s * oc[b.cond][i];
-  out.otc = { id: b.id, cond: b.cond, s: b.s, n: b.nE, hit: b.hit, lo2: b.lo2, ownN: b.ownN, ownW: b.ownW, poolN: b.poolN, poolW: b.poolW, pairs: pk.pairs, cut: pk.cut };
+  const d0 = b.s * otcRuleDirs(X, b)[i];
+  out.otc = { id: b.id, cond: b.cond, s: b.s, ses: b.ses || '', n: b.nE, hit: b.hit, lo2: b.lo2, ownN: b.ownN, ownW: b.ownW, poolN: b.poolN, poolW: b.poolW, pairs: pk.pairs, cut: pk.cut };
   if (atrRatio < 0.6) { out.gate = 'dead'; return out; }
   if ((h[i] - l[i]) > 3.2 * a) { out.gate = 'spike'; return out; }
   if (!d0) { out.gate = 'idle'; return out; }
   const strength = clamp(((b.hit - 0.5) * 500 + 35) * Math.sqrt(Math.min(1, b.nE / 100)), 0, 100);
-  let agree = 0; for (const id of pk.good) { const r = OTC_RULES.find(x => x.id === id); if (r && r.s * oc[r.cond][i] === d0) agree++; }
+  let agree = 0; const bank = otcRules(!!P.real); for (const id of pk.good) { const r = bank.find(x => x.id === id); if (r && r.s * otcRuleDirs(X, r)[i] === d0) agree++; }
   const soft = [];
   if (!(b.lo2 >= 0.52)) soft.push('noproof');                                       // the evidence is not yet clearly above break-even
   if (pk.pairs < 5) soft.push('own');                                               // learned mostly from this pair alone (other OTC pairs not loaded yet)
@@ -732,7 +827,7 @@ const EXP = s => EXPIRIES.find(e => e.s === s) || EXPIRIES[3];
 /* =====================================================================
    SETTINGS (localStorage is optional — works without it)
    ===================================================================== */
-const DEF = { payout: 92, thr: 60, proxy: '', feed: 'auto', autoRe: true, autoScan: false, alertOn: false, hidden: [], pp: {}, news: true, strict: true, strat: 'short', stratOtc: 'otc', alKey: '', mode: 'real', pair: 'EURUSD', exp: 60, otcUrl: '', otcKey: '' };
+const DEF = { payout: 92, thr: 60, proxy: '', feed: 'auto', autoRe: true, autoScan: false, alertOn: false, hidden: [], pp: {}, news: true, strict: true, strat: 'learn', stratOtc: 'otc', alKey: '', mode: 'real', pair: 'EURUSD', exp: 60, otcUrl: '', otcKey: '' };
 let SET = { ...DEF };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('aurum.set') || '{}')); } catch (e) {}
 if (!Array.isArray(SET.hidden)) SET.hidden = [];
@@ -740,16 +835,17 @@ if (!SET.pp || typeof SET.pp !== 'object' || Array.isArray(SET.pp)) SET.pp = {};
 if (typeof SET.news !== 'boolean') SET.news = true;
 if (typeof SET.strict !== 'boolean') SET.strict = true;
 if (typeof SET.alKey !== 'string') SET.alKey = '';
-if (SET.strat !== 'short' && SET.strat !== 'conf') SET.strat = 'short';
-if (SET.stratOtc !== 'otc' && SET.stratOtc !== 'short' && SET.stratOtc !== 'conf') SET.stratOtc = 'otc';   // strategy used in the OTC market ('otc' = the rule-bank engine made for Pocket Option's OTC prices)
-   // 'short' = overshoot-reversal model for 10 s–10 min; 'conf' = the older multi-indicator engine   // strict mode: grade-B leans (≈ coin flip) are shown as WAIT
+if (SET.strat !== 'read') SET.strat = 'learn';        // Real: 'learn' (learned rule bank) or 'read' (the eight-readings vote); the older fixed strategies were removed
+if (SET.stratOtc !== 'read') SET.stratOtc = 'otc';    // OTC: 'otc' (learned rule bank) or 'read'
+// strict mode: grade-B leans (≈ coin flip) are shown as WAIT
 // payout used for a pair: its own value if the user typed one in Settings, otherwise the general one
 const payoutFor = id => { const v = +SET.pp[id]; return v >= 50 && v <= 99 ? v : SET.payout; };
 applyHidden();
 if (!PAIRS.some(p => p.id === SET.pair)) SET.pair = PAIRS[0].id;   // a saved pair that no longer exists / is switched off (e.g. GBP, NZD) → first pair
 const saveSet = () => { try { localStorage.setItem('aurum.set', JSON.stringify(SET)); } catch (e) {} };
-const marketStrat = mode => mode === 'otc' ? SET.stratOtc : SET.strat;
-const PRM = () => ({ scale: 1.0, thr: SET.thr, strat: marketStrat(typeof ST === 'object' && ST ? ST.mode : 'real') });
+const marketStrat = mode => mode === 'otc' ? SET.stratOtc : SET.strat;     // 'learn' | 'otc' | 'read' — also what the journal stores per trade
+const PRM = () => { const m = typeof ST === 'object' && ST ? ST.mode : 'real'; return { scale: 1.0, thr: SET.thr, strat: marketStrat(m) === 'read' ? 'read' : 'otc', real: m !== 'otc' }; };
+const poolId = (P, id) => P.real ? 'R:' + id : id;     // learned-rule statistics of Real and OTC pairs are kept apart
 
 /* =====================================================================
    DATA LAYER
@@ -923,10 +1019,16 @@ const otcBase = () => {
 };
 async function otcGet(path, ms) {
   const url = otcBase() + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(SET.otcKey.trim());
-  return JSON.parse(await fetchText(url, ms));
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }), txt = await r.text();
+    if (!r.ok) { let e = ''; try { e = String(JSON.parse(txt).error || ''); } catch (x) {} throw new Error('HTTP ' + r.status + (e ? ': ' + e.slice(0, 140) : '')); }   // keep the server's own reason (e.g. "market is closed")
+    return JSON.parse(txt);
+  } finally { clearTimeout(to); }
 }
+async function otcAlive() { try { const j = JSON.parse(await fetchText(otcBase() + '/health', 7000)); return !!(j && typeof j === 'object'); } catch (e) { return false; } }
 async function otcCandles(p) {
-  const j = await otcGet('/candles?asset=' + p.id + '&n=1200', 30000);
+  const j = await otcGet('/candles?asset=' + p.id + '&n=1200', 80000);   // the server may need 10–40 s for 1200 bars (8 history pages through Pocket Option)
   const cs = (j.c || []).filter(k => k && k.length >= 5).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4] }));
   if (cs.length < 30) throw new Error('not enough OTC candles');
   return { candles: cs, price: cs[cs.length - 1].c };
@@ -950,7 +1052,7 @@ async function otcWake(onDone) {
 try { const j = JSON.parse(localStorage.getItem('aurum.otcpool') || 'null'); if (j && j.by && typeof j.by === 'object') OTCPOOL.by = j.by; } catch (e) {}
 let poolSavedAt = 0;
 function otcPoolSave() { const t = Date.now(); if (t - poolSavedAt < 4000) return; poolSavedAt = t; try { localStorage.setItem('aurum.otcpool', JSON.stringify({ by: OTCPOOL.by })); } catch (e) {} }
-function otcPoolFeed(pairId, candles) {
+function otcPoolFeed(pairId, candles, real) {
   const packs = {};
   for (const ex of EXPIRIES) {
     if (ex.ultra) continue;
@@ -960,11 +1062,11 @@ function otcPoolFeed(pairId, candles) {
       if (cs.length && cs[cs.length - 1].t + tfs > nowSec()) cs.pop();
       packs[key] = cs.length < ex.htf.s + 40 ? null : buildPack(cs, ex.htf);
     }
-    const X = packs[key]; if (X) otcPoolPut(pairId, otcHK(ex.base, ex.k), otcOwn(X, ex.k), X.t[X.n - 1]);
+    const X = packs[key]; if (X) otcPoolPut(pairId, otcHK(ex.base, ex.k), otcOwn(X, ex.k, !!real), X.t[X.n - 1]);
   }
   otcPoolSave();
 }
-const otcPoolPairs = () => { const t = nowSec(); let n = 0; for (const pid in OTCPOOL.by) { const e = OTCPOOL.by[pid]['1|1']; if (e && Math.abs(t - e.at) < OTC_AGE) n++; } return n; };
+const otcPoolPairs = real => { const t = nowSec(); let n = 0; for (const pid in OTCPOOL.by) { if ((pid.charAt(0) === 'R' && pid.charAt(1) === ':') !== !!real) continue; const e = OTCPOOL.by[pid]['1|1']; if (e && Math.abs(t - e.at) < OTC_AGE) n++; } return n; };
 async function otcPrice(p) { return +(await otcGet('/price?asset=' + p.id, 9000)).price; }
 
 /* ---------- high-impact economic news (Forex Factory weekly JSON, fetched through the same routes/proxies as the prices) ---------- */
@@ -1019,6 +1121,7 @@ class OtcDown extends Error { constructor(why, msg) { super(msg || why); this.ot
 const OTC_GLOBAL = { config: 1, net: 1, key: 1, setup: 1 };     // reasons that hit every pair → no point trying the others
 function otcWhyOf(e) {
   const m = String(e && e.message || e);
+  if (/market is closed|is not active/i.test(m)) return 'closed';      // Pocket Option itself says this OTC asset is closed right now
   if (m.includes('HTTP 401')) return 'key';
   if (m.includes('HTTP 503')) return 'setup';
   if (m.includes('HTTP 502') || m.includes('not enough OTC')) return 'po';
@@ -1043,7 +1146,10 @@ async function getSeriesOtc(p, force) {
     CACHE.set(key, s); OTC.err = ''; OTC.why = ''; delete OTC.fail[p.id]; delete OTC.fail['*']; FEED.otcOK = true;
     return s;
   } catch (e) {
-    const m = String(e && e.message || e), why = m.startsWith('OTC stale') ? 'stale' : otcWhyOf(e), g = !!OTC_GLOBAL[why];
+    const m = String(e && e.message || e);
+    let why = m.startsWith('OTC stale') ? 'stale' : otcWhyOf(e);
+    if (why === 'net' && await otcAlive()) why = 'po';      // the server still answers /health → only THIS pair's request broke (timeout / bad data / dropped connection): do not blame the whole server, other pairs may work
+    const g = !!OTC_GLOBAL[why];
     OTC.err = m; OTC.why = why;
     OTC.fail[g ? '*' : p.id] = { t: nowSec(), why, msg: m, g };
     if (why === 'net') otcWake(ok => { if (ok && typeof onOtcAwake === 'function') onOtcAwake(); });   // probably asleep → wake it
@@ -1060,6 +1166,7 @@ async function getSeriesRef(p, mode, force) {
     const r = useBin ? await binCandles(p) : await yahooCandles(p);
     const last = r.candles[r.candles.length - 1];
     const s = { candles: r.candles, price: r.price || last.c, src, at: nowSec() };
+    if (mode === 'real' && src === 'yahoo') { try { otcPoolFeed('R:' + p.id, r.candles, true); } catch (e) {} }   // the learned strategy studies every Real series it loads
     s.stale = nowSec() - last.t > 1500;
     s.closed = !useBin && (fxClosedNow() || s.stale);
     FEED.liveOK = true; CACHE.set(key, s);
@@ -1103,12 +1210,10 @@ const labDec = (X, i, m) => Math.abs(X.c[i] - X.o[i]) >= m * X.atr[i];       // 
 const labUp = (X, i) => X.c[i] > X.o[i], labDn = (X, i) => X.c[i] < X.o[i];
 const labRun3 = (X, i, f) => (labUp(X, i) && labUp(X, i - 1) && labUp(X, i - 2)) ? (X.c[i] - X.o[i - 2] >= f * X.atr[i] ? 1 : 0) : (labDn(X, i) && labDn(X, i - 1) && labDn(X, i - 2)) ? (X.o[i - 2] - X.c[i] >= f * X.atr[i] ? -1 : 0) : 0;
 const LAB_RULES = [
-  { id: 'shA', name: 'ستراتیژی نوێی کورتخایەن — پلە A', eng: 'A', st: 'short' },
-  { id: 'shAB', name: 'ستراتیژی نوێی کورتخایەن — A + B', eng: 'all', st: 'short' },
-  { id: 'engA', name: 'ئەنجینی کۆن — پلە A', eng: 'A', st: 'conf' },
-  { id: 'engAB', name: 'ئەنجینی کۆن — A + B', eng: 'all', st: 'conf' },
-  { id: 'otcA', name: 'ستراتیژی تایبەت بە OTC — پلە A', eng: 'A', st: 'otc' },
-  { id: 'otcAB', name: 'ستراتیژی تایبەت بە OTC — A + B', eng: 'all', st: 'otc' },
+  { id: 'otcA', name: 'ستراتیژی فێربوو (OTC / Real بەپێی مۆد) — پلە A', eng: 'A', st: 'otc' },
+  { id: 'otcAB', name: 'ستراتیژی فێربوو (OTC / Real بەپێی مۆد) — A + B', eng: 'all', st: 'otc' },
+  { id: 'readA', name: 'خوێندنەوەکان (٨ نیشانە) — پلە A', eng: 'A', st: 'read' },
+  { id: 'readAB', name: 'خوێندنەوەکان (٨ نیشانە) — A + B', eng: 'all', st: 'read' },
   { id: 'mom1', name: 'دوای مۆمی بەهێز، هەمان ئاراستە بگرە', fn: X => labFill(X, i => labDec(X, i, 0.6) ? sgn(X.c[i] - X.o[i]) : 0) },
   { id: 'rev1', name: 'دوای مۆمی بەهێز، پێچەوانەکەی بگرە', fn: X => labFill(X, i => labDec(X, i, 0.6) ? -sgn(X.c[i] - X.o[i]) : 0) },
   { id: 'con3', name: 'دوای ٣ مۆمی هاوڕەنگ، بەردەوام بە', fn: X => labFill(X, i => labRun3(X, i, 1.0)) },
@@ -1119,7 +1224,7 @@ const LAB_RULES = [
   { id: 'rnd', name: 'کۆنترۆڵ: فڕێدانی دراو', ctl: true, fn: (X, pi) => labFill(X, i => hash32(i * 7919 + pi * 104729 + 13) < 0.12 ? (hash32(i * 40503 + pi * 977 + 5) < 0.5 ? 1 : -1) : 0) },
 ];
 const LAB_GROUPS = () => Object.keys(GROUPS).map(Number);
-const labRules = mode => LAB_RULES.filter(u => u.st !== 'otc' || mode === 'otc');     // the OTC engine only makes sense on OTC data
+const labRules = mode => LAB_RULES;     // the learned-rule engine runs on both markets (Real: with sessions)
 function labBT(X, dirs, k, tfSec, a, b) {      // identical to backtest() in engine.js, but over a slice [a, b) of bars
   let wins = 0, n = 0, last = -1e9;
   for (let i = Math.max(a, X.warm + 1); i < Math.min(b, X.n - k - 1); i++) {
@@ -1135,7 +1240,7 @@ function labBT(X, dirs, k, tfSec, a, b) {      // identical to backtest() in eng
 }
 function labNew() {
   const r = { G: {} };
-  for (const g of LAB_GROUPS()) { r.G[g] = {}; for (const id of ['shAB', 'engAB', 'otcAB']) { r.G[g][id] = {}; for (const h of LAB_H) r.G[g][id][h.label] = { n: 0, w: 0 }; } }
+  for (const g of LAB_GROUPS()) { r.G[g] = {}; for (const id of ['otcAB', 'readAB']) { r.G[g][id] = {}; for (const h of LAB_H) r.G[g][id][h.label] = { n: 0, w: 0 }; } }
   for (const u of LAB_RULES) { r[u.id] = {}; for (const h of LAB_H) r[u.id][h.label] = { n: 0, w: 0, n1: 0, w1: 0, n2: 0, w2: 0 }; }
   return r;
 }
@@ -1146,9 +1251,9 @@ function labAccumulate(res, candles, pi, g, pid, mode) {
     const ex = EXP(h.ex), tfs = ex.base * 60, cs = toTF(candles, ex.base);
     if (cs.length && cs[cs.length - 1].t + tfs > nowSec()) cs.pop();
     if (cs.length < ex.htf.s + 80) continue;
-    const X = buildPack(cs, ex.htf), mk = st => ({ ...PRM(), k: ex.k, strat: st, base: ex.base, pair: pid });
-    const E = { short: dirsOf(X, mk('short')), conf: dirsOf(X, mk('conf')) }; if (mode === 'otc') E.otc = dirsOf(X, mk('otc'));
-    const mid = Math.floor((X.warm + X.n) / 2), pk = mode === 'otc' ? otcPick(X, mk('otc')) : null;
+    const X = buildPack(cs, ex.htf), real = mode === 'real', mk = st => ({ ...PRM(), k: ex.k, strat: st, base: ex.base, real, pair: real ? 'R:' + pid : pid });
+    const E = { otc: dirsOf(X, mk('otc')), read: dirsOf(X, mk('read')) };
+    const mid = Math.floor((X.warm + X.n) / 2), pk = otcPick(X, mk('otc'));
     if (h.label === '1m') bars += X.n;
     for (const u of labRules(mode)) {
       const d = u.eng ? (u.eng === 'A' ? E[u.st] : E[u.st].all) : u.fn(X, pi), c = res[u.id][h.label];
@@ -1199,7 +1304,7 @@ function labText() {
   const d = LAB.data; if (!d) return '';
   const R = labRules(d.mode), L = [`LAB ${d.mode} pairs=${d.pairs} skipped-thin=${d.thin || 0} 1m-bars=${d.bars} breakeven=${(d.be * 100).toFixed(1)}% z=${LAB_Z} design=${LAB_DESIGN}${d.down ? ' OTC-DOWN=' + d.down : ''}`];
   for (const h of LAB_H) for (const u of R) { const c = d.res[u.id][h.label]; L.push([h.label, u.id, c.n ? (c.w / c.n * 100).toFixed(1) + '%' : '-', 'n=' + c.n, 'h1=' + (c.n1 ? (c.w1 / c.n1 * 100).toFixed(1) : '-'), 'h2=' + (c.n2 ? (c.w2 / c.n2 * 100).toFixed(1) : '-'), labVerdict(c, d.be)].join(' ')); }
-  for (const g of LAB_GROUPS()) for (const h of LAB_H) for (const id of (d.mode === 'otc' ? ['otcAB', 'shAB', 'engAB'] : ['shAB', 'engAB'])) { const c = d.res.G[g][id][h.label]; L.push(['grp' + g, h.label, id, c.n ? (c.w / c.n * 100).toFixed(1) + '%' : '-', 'n=' + c.n].join(' ')); }
+  for (const g of LAB_GROUPS()) for (const h of LAB_H) for (const id of ['otcAB', 'readAB']) { const c = d.res.G[g][id][h.label]; L.push(['grp' + g, h.label, id, c.n ? (c.w / c.n * 100).toFixed(1) + '%' : '-', 'n=' + c.n].join(' ')); }
   return L.join('\n');
 }
 function labCardHTML() {
@@ -1218,9 +1323,9 @@ function labCardHTML() {
         return `<div class="jg"><span>${u.name}</span><b class="num ${c.n && hp / 100 >= d.be ? 'u' : 'd'}">${isFinite(hp) ? hp.toFixed(1) + '%' : '—'}</b><small class="num">${c.n}</small><span class="vd ${VD[v][0]}">${VD[v][1]}${c.n ? ` · نیوەی ١: <span class="num">${c.n1 ? (c.w1 / c.n1 * 100).toFixed(0) : '—'}%</span> · نیوەی ٢: <span class="num">${c.n2 ? (c.w2 / c.n2 * 100).toFixed(0) : '—'}%</span>` : ''}</span></div>`;
       }).join('') + '</div>';
     }
-    h += `<div class="sectitle" style="margin-top:14px"><h3>ستراتیژی (A+B) بەپێی گرووپی جووتەکان</h3></div><div class="jtiers">` + LAB_GROUPS().map(g => (d.mode === 'otc' ? ['otcAB', 'shAB'] : ['shAB', 'engAB']).map(id => {
+    h += `<div class="sectitle" style="margin-top:14px"><h3>ستراتیژی (A+B) بەپێی گرووپی جووتەکان</h3></div><div class="jtiers">` + LAB_GROUPS().map(g => ['otcAB', 'readAB'].map(id => {
       const cells = LAB_H.map(hz => { const c = d.res.G[g][id][hz.label], hp = c.n ? c.w / c.n * 100 : NaN; return `<b class="num ${c.n && hp / 100 >= d.be ? 'u' : 'd'}">${isFinite(hp) ? hp.toFixed(1) + '%' : '—'}</b><small class="num">${hz.label}·${c.n}</small>`; }).join('');
-      return `<div class="jg"><span>${GROUPS[g]} · ${id === 'otcAB' ? 'OTC' : id === 'shAB' ? 'نوێ' : 'کۆن'}</span>${cells}</div>`;
+      return `<div class="jg"><span>${GROUPS[g]} · ${id === 'readAB' ? 'خوێندنەوە' : 'فێربوو'}</span>${cells}</div>`;
     }).join('')).join('') + '</div>' + (d.thin ? `<div class="mini" style="margin-top:6px"><span class="num">${d.thin}</span> جووت بەهۆی نرخی وەستاو/بەستراو لێرە نەهاتنە ژمێریارییەوە.</div>` : '');
     h += `<div class="verdict n">ئاگاداری: «✓» تەنها کاتێک دەدرێت کە ئەنجامەکە ئامارییانە بەهێز بێت و لە هەردوو نیوەی داتاکە هەبێت. ئەگەر هیچ ✓ ـێک نەبوو، واتە لەم داتایەدا هیچ ڕێسایەک بە دڵنیاییەوە لە یەکسانبوون باشتر نییە. تەنها چەند ڕۆژێکی دوایی تاقی کراوەتەوە؛ ئەنجامی هەڵکەوتوو دووبارە لە ڕۆژی تر و لە دوو مۆدەکە (Real و OTC) بپشکنە.</div>
       <button class="btn ghost wide" data-act="labcopy" style="margin-top:10px">${LAB.copied || 'کۆپی ئەنجامەکان (بۆ ناردن بۆ من)'}</button>
@@ -1247,10 +1352,12 @@ const TX = {
 };
 /* names of the OTC engine's rules ('+' = follow the move, '−' = fade it) and its gate / caution texts */
 const OTC_CN = { dec6: 'مۆمی بەهێز', dec12: 'مۆمی زۆر بەهێز', run3: '٣ مۆمی هاوڕەنگ', band: 'دەرچوون لە باندی بۆلینجەر', wick: 'کلکی درێژی مۆم', str: 'دووربوون لە EMA21', trend: 'ڕێزبوونی EMA ەکان' };
-const otcRuleName = id => 'دوای ' + (OTC_CN[id.slice(0, -1)] || id) + ' ← ' + (id.endsWith('+') ? 'هەمان ئاراستە' : 'پێچەوانە');
-for (const r of OTC_RULES) TX.comp['r_' + r.id] = otcRuleName(r.id);
-Object.assign(TX.gate, { noproof: 'تا ئێستا هیچ یاسایەکی OTC بە بەڵگە نەدۆزراوەتەوە کە لە ٥٠٪ باشتر بێت — سکانی OTC بکە بۆ ئەوەی ئەپەکە لە هەموو جووتەکان فێر بێت.', idle: 'یاسای OTC ی هەڵبژێردراو ئێستا نەجووڵاوە — چاوەڕێی دۆخی گونجاو بکە.', train: '' });
-Object.assign(TX.soft, { noproof: 'بەڵگەی یاساکە هێشتا بە ڕوونی لە خاڵی یەکسانبوون زیاتر نییە', own: 'یاساکە زۆرتر لە داتای ئەم جووتە خۆیەوە فێربووە؛ سکانی OTC بکە بۆ فێربوونی بەهێزتر' });
+const otcRuleName = id => { const p = id.split('@'), b = p[0]; return 'دوای ' + (OTC_CN[b.slice(0, -1)] || b) + ' ← ' + (b.endsWith('+') ? 'هەمان ئاراستە' : 'پێچەوانە') + (p[1] ? ' (تەنها لە کاتی ' + SES_CN[p[1]] + ')' : ''); };
+for (const r of OTC_RULES_R) TX.comp['r_' + r.id] = otcRuleName(r.id);
+Object.assign(TX.comp, { rd_trend: 'ڕەوتی گەورە', rd_ema: 'EMA 50/200', rd_mom: 'مۆمێنتەم', rd_rsi: 'RSI', rd_move: 'جوڵەی کۆتا مۆم', rd_level: 'ئاستی نزیک', rd_sess: 'کاتی بازاڕ', rd_sum: 'کورتەی خێرا' });
+Object.assign(TX.soft, { rdAgree: 'کەمتر لە ٥ لە ٧ خوێندنەوەی ئاراستەدار یەک دەگرنەوە', rdHtf: 'ڕەوتی گەورە دژی ئەم هەڵەیە' });
+Object.assign(TX.gate, { noproof: 'تا ئێستا هیچ یاسایەک بە بەڵگە نەدۆزراوەتەوە کە لە ٥٠٪ باشتر بێت — سکانی هەموو جووتەکان بکە بۆ ئەوەی ئەپەکە فێر بێت.', idle: 'یاسای هەڵبژێردراو ئێستا نەجووڵاوە — چاوەڕێی دۆخی گونجاو بکە.', train: '' });
+Object.assign(TX.soft, { noproof: 'بەڵگەی یاساکە هێشتا بە ڕوونی لە خاڵی یەکسانبوون زیاتر نییە', own: 'یاساکە زۆرتر لە داتای ئەم جووتە خۆیەوە فێربووە؛ سکانی هەموو جووتەکان بکە بۆ فێربوونی بەهێزتر' });
 const $ = s => document.querySelector(s);
 const ST = { tab: 'analyze', mode: SET.mode, pair: SET.pair, exp: SET.exp, series: null, res: null, scan: null, sf: { tier: 'all', dir: 0, exp: 0 }, prevKeys: null, autoB: 0, scanning: false, busy: false, err: '', lastB: 0, pickQ: '' };
 const num = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
@@ -1271,7 +1378,7 @@ function analyze(p, ex, series) {
   const cs = toTF(series.candles, ex.base);
   if (cs.length && cs[cs.length - 1].t + tfs > now) cs.pop();          // drop the still-forming candle
   if (cs.length < ex.htf.s + 40) return { err: 'data', ex, p };
-  const PK = { ...PRM(), k: ex.k, base: ex.base, pair: p.id };
+  const PK0 = PRM(), PK = { ...PK0, k: ex.k, base: ex.base, pair: poolId(PK0, p.id) };
   const X = buildPack(cs, ex.htf), dirs = dirsOf(X, PK);
   const sig = signalAt(X, X.n - 1, PK);
   const bk = ex.ultra ? { bt: null, kind: 'all' } : btFor(X, dirs, sig, ex.k, tfs);
@@ -1298,7 +1405,7 @@ function scanRow(p, s) {
   const packs = {}; row.items = [];
   for (const ex of EXPIRIES) {
     if (ex.ultra) continue;
-    const key = ex.base + '|' + ex.htf.s + '|' + ex.k, tfs = ex.base * 60, PK = { ...PRM(), k: ex.k, base: ex.base, pair: p.id };
+    const key = ex.base + '|' + ex.htf.s + '|' + ex.k, tfs = ex.base * 60, PK0 = PRM(), PK = { ...PK0, k: ex.k, base: ex.base, pair: poolId(PK0, p.id) };
     if (!packs[key]) {
       const cs = toTF(cs1, ex.base);
       if (cs.length && cs[cs.length - 1].t + tfs > nowSec()) cs.pop();
@@ -1347,24 +1454,24 @@ async function ensureScan(quiet) {
 async function runScan(quiet) {
   if (ST.scanning) return;
   ST.scanning = true; ST.prog = 0; if (!quiet) { ST.tab = 'scan'; } render();
-  const rows = [], loaded = [], queue = PAIRS.slice(); let down = '', done = 0;
+  const rows = [], loaded = [], queue = PAIRS.slice(); let down = '', downMsg = '', done = 0;
   const worker = async () => {
     while (queue.length) {
       if (down) break;                                         // OTC server unreachable / asleep / wrong key → every pair would fail, stop at once
       const p = queue.shift();
       try { loaded.push([p, await getSeries(p, ST.mode, true)]); }
-      catch (e) { const w = e && e.otcWhy; if (w && OTC_GLOBAL[w]) down = w; rows.push({ p, err: true, why: w || '' }); }
+      catch (e) { const w = e && e.otcWhy, m = String(e && e.message || ''); if (w && OTC_GLOBAL[w] && !down) { down = w; downMsg = p.id + ': ' + m; } rows.push({ p, err: true, why: w || '', msg: m }); }
       ST.prog = ++done; paintProgress(); await yieldUI();
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   if (!down) for (const [p, sr] of loaded) { try { rows.push(scanRow(p, sr)); } catch (e) { rows.push({ p, err: true }); } }   // analysed only after EVERY pair is loaded, so the OTC engine learns from all of them
   rows.sort((a, b) => (b.best ? rankOf(b.best) : -2) - (a.best ? rankOf(a.best) : -2));
-  ST.scan = { rows: down ? [] : rows, at: nowSec(), mode: ST.mode, otcDown: down };
+  ST.scan = { rows: down ? [] : rows, at: nowSec(), mode: ST.mode, otcDown: down, otcMsg: downMsg };
   try { checkAlerts(rows); } catch (e) {}
   ST.scanning = false; render();
   const rs = ST.res && ST.res.sig;
-  if (ST.mode === 'otc' && ST.tab === 'analyze' && !ST.busy && !down && rs && (rs.gate === 'noproof' || (rs.otc && rs.otc.pairs < 5))) doAnalyze(true);   // the OTC engine has just learned from every pair → refresh the open analysis
+  if (ST.tab === 'analyze' && !ST.busy && !down && rs && (rs.gate === 'noproof' || (rs.otc && rs.otc.pairs < 5))) doAnalyze(true);   // the OTC engine has just learned from every pair → refresh the open analysis
 }
 const bestOfScan = () => {
   if (!ST.scan || ST.scan.mode !== ST.mode) return null;
@@ -1579,15 +1686,36 @@ function resultHTML() {
       ${sig ? ring(sig.strength, dirCls) : ''}</div>
     ${why}${timing}${jbtn}
     <div class="agree">${sig ? `<b class="num">${sig.agree}/${sig.nAct}</b> نیشانەی سەرەکی یەک دەگرنەوە · هێز: ${sig.strength >= 80 ? 'زۆر بەهێز' : sig.strength >= 70 ? 'بەهێز' : sig.strength >= 55 ? 'مامناوەند' : 'لاواز'}${grade ? ` · پلە <b class="num">${grade}</b>` : ''}` : ''}</div>
-    ${sig ? `<div class="clist">${sig.list.map(compRow).join('')}</div>` : ''}${otcBoxHTML(sig)}${facts}${btHTML}
+    ${sig && sig.mode !== 'read' ? `<div class="clist">${sig.list.map(compRow).join('')}</div>` : ''}${readBoxHTML(sig)}${otcBoxHTML(sig)}${facts}${btHTML}
     <div class="mini center">شیکاریی کۆتا مۆمی داخراو: <span class="num">${hhmmss(r.X.t[r.X.n - 1] + ex.base * 60)}</span></div>
   </div>${suggestHTML(tier)}`;
+}
+function readBoxHTML(sig) {
+  if (!sig || sig.mode !== 'read') return '';
+  const p = PAIR(ST.pair), pip = Math.pow(10, -(p.dp - 1)), pips = v => Math.round(Math.abs(v) / pip);
+  const L = {}; for (const k of sig.list) L[k.key] = k;
+  const ar = d => d > 0 ? ['u', '↑ سەرەوە'] : d < 0 ? ['d', '↓ خوارەوە'] : ['n', '— بێلایەن'];
+  const cell = (title, d, val, forced) => { const [c, t] = forced || ar(d); return `<div class="rdc"><small>${title}</small><b class="${c}">${t}</b><span class="num">${val}</span></div>`; };
+  const na = x => isFinite(x) ? x : null;
+  const lv = L.rd_level, mv = L.rd_move, se = L.rd_sess;
+  const html = [
+    cell(TX.comp.rd_trend, L.rd_trend.d, na(L.rd_trend.v) == null ? '—' : (L.rd_trend.v > 0 ? '+' : '') + L.rd_trend.v.toFixed(2) + ' ATR'),
+    cell(TX.comp.rd_ema, L.rd_ema.d, na(L.rd_ema.v) == null ? 'داتا کەمە' : (L.rd_ema.v > 0 ? '+' : '') + L.rd_ema.v.toFixed(2) + ' ATR'),
+    cell(TX.comp.rd_mom, L.rd_mom.d, '—'),
+    cell(TX.comp.rd_rsi, L.rd_rsi.d, na(L.rd_rsi.v) == null ? '—' : L.rd_rsi.v.toFixed(0)),
+    cell(TX.comp.rd_move, mv.d, (mv.v > 0 ? '+' : mv.v < 0 ? '−' : '') + pips(mv.v) + ' pip'),
+    cell(TX.comp.rd_level, lv.d, lv.up >= 9 && lv.dn >= 9 ? '—' : 'سەرەوە ' + (lv.up >= 9 ? '—' : pips(lv.up * sig.info.atr)) + ' · خوارەوە ' + (lv.dn >= 9 ? '—' : pips(lv.dn * sig.info.atr)) + ' pip'),
+    cell(TX.comp.rd_sess, 0, 'لەندەن / نیویۆرک', se.ok ? ['u', '✓ چالاک'] : ['n', '✗ کەمچالاک']),
+    cell(TX.comp.rd_sum, L.rd_sum.d, 'EMA 9/21'),
+  ].join('');
+  return `<div class="otcbox"><div><b>٨ خوێندنەوەکە</b> · <span class="num">${sig.agree}/8</span> یەک دەگرنەوە</div><div class="rdgrid">${html}</div>
+    <div class="mini">هەر خوێندنەوەیەک دەنگێک دەدات؛ ئاراستە ئەوەیە کە زۆرینەی دەنگەکان لەسەری یەکن. ئەمە یاسایەکی جێگیرە، بۆیە هەر ئەوەندە باشە کە تاقیکردنەوەی مێژوویی خوارەوە و ژورنالەکەت پیشانی دەدەن.</div></div>`;
 }
 function otcBoxHTML(sig) {
   const o = sig && sig.otc; if (!o) return '';
   const pct = (w, n) => n ? (w / n * 100).toFixed(1) + '%' : '—';
-  return `<div class="otcbox"><div><b>یاسای OTC ی هەڵبژێردراو:</b> ${otcRuleName(o.id)}</div>
-    <div class="mini">فێربوون (پێش مۆمە نوێیەکان) — ئەم جووت: <b class="num">${pct(o.ownW, o.ownN)}</b> (<span class="num">${o.ownN}</span> ترەید) · ${o.pairs ? `<span class="num">${o.pairs}</span> جووتی تری OTC: <b class="num">${pct(o.poolW, o.poolN)}</b> (<span class="num">${o.poolN}</span> ترەید)` : 'جووتی تری OTC هێشتا بار نەکراون'}</div>
+  return `<div class="otcbox"><div><b>یاسای هەڵبژێردراو (${ST.mode === 'otc' ? 'OTC' : 'Real'}):</b> ${otcRuleName(o.id)}</div>
+    <div class="mini">فێربوون (پێش مۆمە نوێیەکان) — ئەم جووت: <b class="num">${pct(o.ownW, o.ownN)}</b> (<span class="num">${o.ownN}</span> ترەید) · ${o.pairs ? `<span class="num">${o.pairs}</span> جووتی تر: <b class="num">${pct(o.poolW, o.poolN)}</b> (<span class="num">${o.poolN}</span> ترەید)` : 'جووتی تر هێشتا بار نەکراون'}</div>
     <div class="mini">تاقیکردنەوەی مێژوویی لە خوارەوە تەنها مۆمە دواتر دەگرێت کە لە هەڵبژاردنی یاساکەدا بەکار نەهاتوون.</div></div>`;
 }
 function suggestHTML(tier) {
@@ -1611,13 +1739,14 @@ function scanHTML() {
     <div class="prog ${ST.scanning ? 'on' : ''}"><i id="progBar" style="width:${(ST.prog || 0) / PAIRS.length * 100}%"></i></div></div>`;
   h += scanToolsHTML(sc);
   if (!sc) return h + `<div class="card hint">سکان هەموو جووتەکان و ماوەکان دەپشکنێت و ئەوەی باشترین هەلی هەیە لە سەرەوە دەیخات.</div>`;
-  if (sc.otcDown) return h + otcDownCard(sc.otcDown, OTC.err);
+  if (sc.otcDown) return h + otcDownCard(sc.otcDown, sc.otcMsg || OTC.err);
+  if (sc.mode === 'otc' && sc.rows.length && sc.rows.every(r => r.err && r.why === 'closed')) return h + '<div class="card note err"><b>ئێستا هیچ جووتێکی OTC کراوە نییە</b><br>Pocket Option دەڵێت هەموو ' + sc.rows.length + ' جووتەکە ئێستا داخراون. سێرڤەرەکەت و کلیلەکە دروستن، تەنها بازاڕی OTC ئێستا کراوە نییە. چەند کاتژمێرێک دواتر یان لە کاتێکی تر دووبارە هەوڵبدەرەوە.<div class="actions"><button class="btn ghost" data-act="scan">دووبارە سکان بکە</button></div></div>';
   h += `<div class="mini center">ئەنجامی ${hhmmss(sc.at)} · ${sc.mode === 'real' ? 'Real' : 'OTC'}</div><div class="slist">`;
   const vr = viewRows(sc);
   if (filtersOn() && !vr.length) h += '<div class="card hint">هیچ جووتێک لەگەڵ ئەم فلتەرە ناگونجێت. فلتەرەکە بگۆڕە یان «هەموو» هەڵبژێرە.</div>';
   for (const r of vr) {
     const p = r.p;
-    if (r.err) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">${r.why === 'po' || r.why === 'asset' ? 'لە OTC ی Pocket Option نییە / داتای نەدا' : r.why === 'stale' ? 'نرخی OTC کۆنە' : 'داتا نەهات'}</span></div>`; continue; }
+    if (r.err) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">${r.why === 'po' || r.why === 'asset' ? 'لە OTC ی Pocket Option نییە / داتای نەدا' : r.why === 'stale' ? 'نرخی OTC کۆنە' : r.why === 'closed' ? 'OTC ئێستا داخراوە' : 'داتا نەهات'}${r.why !== 'closed' && r.msg && sc.mode === 'otc' ? ' <span class="mini num" dir="ltr">' + String(r.msg).replace(/[<>&"]/g, '').slice(0, 50) + '</span>' : ''}</span></div>`; continue; }
     if (r.thin) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">کەم جوڵە — ئەنجین بەکار نایە</span><span class="num mut">${num(r.price, p.dp)}</span></div>`; continue; }
     if (r.closed) { h += `<div class="srow dim"><b>${pairName(p, sc.mode)}</b><span class="mut">داخراوە</span><span class="num mut">${num(r.price, p.dp)}</span></div>`; continue; }
     const b = filtersOn() ? r._pb : r.best;
@@ -1669,17 +1798,15 @@ function alertsCardHTML() {
 }
 function stratCardHTML() {
   const B = (m, v, t, d) => `<button class="btn ${(m === 'otc' ? SET.stratOtc : SET.strat) === v ? 'gold' : 'ghost'} wide" data-act="strat" data-m="${m}" data-v="${v}" style="margin-top:8px;text-align:start"><b>${t}</b><div class="mini" style="color:inherit;opacity:.85">${d}</div></button>`;
-  const sh = ['نوێی کورتخایەن (١٠ چرکە – ١٠ خولەک)', 'لەسەر «زیادەڕۆیی و گەڕانەوە» دروست کراوە: ئەگەر نرخ زۆر بە خێرایی ڕۆیشت و کلکی ڕەتکردنەوە یان دەرچوون لە باندی بۆلینجەر هەبوو، گەڕانەوە دەگرێت. ئامرازی ڕەوتی درێژخایەنی تێدا نییە.'];
-  const cf = ['ئەنجینی کۆن (چەندین نیشانە)', 'EMA ی درێژ، MACD، ADX و سەپۆرت/ڕێزیستەنس تێکەڵ دەکات؛ زیاتر بۆ ماوەی درێژتر گونجاوە.'];
+  const rule = 'چەند یاسایەکی سادە («دوای مۆمی بەهێز / دەرچوون لە باندی بۆلینجەر / ... هەمان ئاراستە یان پێچەوانە») لەسەر داتای ئێستای هەموو جووتەکان دەپشکنێت و تەنها ئەوەی بەڵگەی هەیە هەڵیدەبژێرێت.';
+  const rd = ['خوێندنەوەکان (٨ نیشانە — وەک وێنەکەی بۆت)', 'ڕەوتی گەورە، EMA 50/200، مۆمێنتەم، RSI، جوڵەی کۆتا مۆم، ئاستی نزیک، کاتی بازاڕ (لەندەن/نیویۆرک) و کورتەی خێرا دەنگ دەدەن. یاسای جێگیرە و هیچ فێربوونێک تێیدا نییە؛ بەڵام هەمان تاقیکردنەوەی مێژوویی هەر جووتێک دەیسەلمێنێت.'];
   return `<div class="card"><div class="sectitle"><h3>ستراتیژی — بازاڕی Real</h3></div>
-    ${B('real', 'short', sh[0], sh[1])}
-    ${B('real', 'conf', cf[0], cf[1])}</div>
-  <div class="card"><div class="sectitle"><h3>ستراتیژی — بازاڕی OTC</h3></div>
-    ${B('otc', 'otc', 'تایبەت بە OTC (یاسای فێربوو)', 'نرخی OTC ی Pocket Option لەلایەن خۆیەوە دروست دەکرێت، نەک بازاڕی فۆرێکس. ئەم ستراتیژیە هیچ پێشفەرزێک بۆ فۆرێکس ناکات: چەند یاسایەکی سادە («دوای ئەم شتە، دوایەکەی بگرە یان پێچەوانەی بگرە») لەسەر داتای OTC ی هەموو جووتەکان دەپشکنێت، ئەوەی بەڵگەی هەیە هەڵیدەبژێرێت، و تەنها لەسەر مۆمەکانی دواتر (کە لە هەڵبژاردندا بەکار نەهاتوون) تاقی دەکاتەوە. یاسای هەڵبژێردراو لە ئەنجامەکەدا نیشان دەدرێت. پێویستی بە سکانی OTC هەیە بۆ فێربوون (' + otcPoolPairs() + ' جووت بار کراوە).')}
-    ${B('otc', 'short', sh[0], 'هەمان ستراتیژی Real لەسەر OTC.')}
-    ${B('otc', 'conf', cf[0], 'هەمان ئەنجینی کۆن لەسەر OTC.')}
-    <div class="mini" style="margin-top:8px">هەموویان بە هەمان تاقیکردنەوەی مێژوویی هەر جووتێک دەسەلمێنرێن. بۆ بەراوردی ڕاستەقینە، <b>تاقیگەی ستراتیژی</b> (خوارەوە) لە مۆدی OTC دا هەموویان پێکەوە دەپشکنێت.</div></div>
-  ` + '';
+     ${B('real', 'learn', 'فێربوو لە داتای خۆت', rule + ' پێویستی بە سکانی هەموو جووتەکان هەیە بۆ فێربوون (<span class="num">' + otcPoolPairs(true) + '</span> جووت بار کراوە).')}
+     ${B('real', 'read', rd[0], rd[1])}</div>
+   <div class="card"><div class="sectitle"><h3>ستراتیژی — بازاڕی OTC</h3></div>
+     ${B('otc', 'otc', 'فێربوو لە داتای OTC', 'هەمان شێوازی فێربوو، بەڵام تەنها لەسەر داتای OTC ی Pocket Option، چونکە نرخی OTC لەلایەن خۆیەوە دروست دەکرێت. (<span class="num">' + otcPoolPairs(false) + '</span> جووت بار کراوە)')}
+     ${B('otc', 'read', rd[0], 'هەمان ٨ خوێندنەوە لەسەر OTC.')}
+     <div class="mini" style="margin-top:8px">ستراتیژییە کۆنەکان (کورتخایەن و ئەنجینی کۆن) لابران. بۆ بەراوردی ڕاستەقینە، <b>تاقیگەی ستراتیژی</b> (خوارەوە) هەردووکیان پێکەوە دەپشکنێت، و <b>ژورنال</b>ەکەت ترەیدەکان بەپێی ستراتیژی جیا دەکاتەوە.</div></div>`;
 }
 function settingsHTML() {
   return stratCardHTML() + `<div class="card"><div class="sectitle"><h3>دۆخی توند</h3></div>
@@ -1696,6 +1823,7 @@ function settingsHTML() {
     <label class="fld"><span>کلیلی سێرڤەر (APP_KEY)</span><input id="s_otckey" type="password" dir="ltr" autocomplete="off" value="${SET.otcKey.replace(/"/g, '&quot;')}"></label>
     <button class="btn ghost wide" data-act="otctest">تاقیکردنەوەی سێرڤەری OTC</button>
     ${ST.otcMsg ? `<div class="mini"><b class="${ST.otcMsg.k === 'ok' ? 'u' : ST.otcMsg.k === 'err' ? 'd' : ''}">${ST.otcMsg.t}</b></div>` : ''}
+    ${ST.otcDiag ? `<div class="mini" style="margin-top:6px;white-space:pre-line">${ST.otcDiag}</div>` : ''}
     <label class="chk"><input id="s_auto" type="checkbox" ${SET.autoRe ? 'checked' : ''}><span>شیکاری خۆکار لە هەر مۆمێکی نوێدا</span></label>
     <button class="btn ghost wide" data-act="retry">دووبارە پەیوەندی بە نرخی زیندووەوە بکە</button></div>
   ${ppCardHTML()}
@@ -1768,23 +1896,66 @@ const OTC_TXT = {
   setup: 'سێرڤەرەکە کار دەکات بەڵام ڕێکنەخراوە — PO_SSID یان APP_KEY لە SnapDeploy نەنووسراوە.',
   po: 'سێرڤەرەکە کار دەکات، بەڵام Pocket Option داتای ئەم جووتەی نەدا. یان ئەم جووتە لە OTC دا نییە، یان SSID بەسەرچووە (SSID ی نوێ لە Pocket Option بهێنە و لە SnapDeploy بیگۆڕە). جووتێکی تر تاقیبکەرەوە.',
   asset: 'ئەم جووتە لە OTC ی Pocket Option دا نییە. جووتێکی تر هەڵبژێرە.',
+  closed: 'Pocket Option خۆی دەڵێت ئەم جووتەی OTC ئێستا داخراوە (بازاڕەکەی چالاک نییە). OTC هەموو کاتێک بۆ هەموو جووتێک کراوە نییە. جووتێکی تر یان کاتێکی تر تاقیبکەرەوە، و لە ئەپی Pocket Option خۆیدا ببینە کام OTC ئێستا کراوەیە.',
   stale: 'نرخی OTC ی ئەم جووتە کۆنە (دوایین مۆم زیاتر لە ٧ خولەک لەمەوبەر). Pocket Option ئێستا نایناردووە.'
 };
 /* one tap that says WHY the OTC server cannot be used: asleep/stopped/wrong address, missing secrets, or Pocket Option session expired */
+/* one real request with timing, reading the server's own error text (fetchText only says "HTTP 502") */
+async function otcProbe(path, ms) {
+  const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), ms), sec = () => ((Date.now() - t0) / 1000).toFixed(1);
+  try {
+    const r = await fetch(otcBase() + path + '&key=' + encodeURIComponent(SET.otcKey.trim()), { signal: ac.signal, cache: 'no-store' });
+    const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+    return { st: r.status, j, s: sec(), bad: !j && r.ok };
+  } catch (e) { return { st: 0, err: ac.signal.aborted ? 'timeout ' + ms / 1000 + 's' : String(e && e.message || e), s: sec() }; }
+  finally { clearTimeout(to); }
+}
 async function otcCheck() {
   if (!otcConfigured()) { ST.otcDiag = 'سێرڤەری OTC دانەنراوە — لە ڕێکخستنەکان بینووسە.'; render(); return; }
   const url = otcBase(), esc = v => String(v == null ? '' : v).replace(/[<>&"]/g, '').slice(0, 140);
-  ST.otcDiag = 'خەریکی پشکنینی ' + esc(url) + ' …'; render();
-  let t;
-  try {
-    const j = JSON.parse(await fetchText(url + '/health', 20000)), up = '✓ سێرڤەر زیندووە (' + esc(url) + ')';
-    if (!j.configured) t = up + '\n✗ PO_SSID یان APP_KEY لە SnapDeploy نەنووسراون.';
-    else if (!j.connected) t = up + '\n✗ بە Pocket Option ەوە نەبەستراوە' + (j.error ? ' (' + esc(j.error) + ')' : '') + '.\nزۆرجار SSID بەسەرچووە: لە Pocket Option ی Demo SSID ی نوێ وەربگرە و لە SnapDeploy بیگۆڕە (PO_SSID).';
-    else t = up + '\n✓ بە Pocket Option ەوە بەستراوە.\nئەگەر هێشتا نرخ نایەت، ناونیشان و کلیلی ناو «ڕێکخستنەکان»ی ئەم ئەپە بپشکنە (لە تلیگرام و براوزەر جیاوازن) و تاقیکردنەوەی OTC لەوێ بکە.';
-  } catch (e) {
-    t = '✗ ' + esc(url) + ' نەگەیشت.\nیان کۆنتەینەرەکەی SnapDeploy وەستاوە/نوستووە، یان ناونیشانەکە هەڵەیە. ئەم ناونیشانە لە براوزەرەکەت بکەرەوە + /health: ئەگەر نەکرایەوە لە SnapDeploy کۆنتەینەرەکە Start/Redeploy بکە.';
+  const lines = []; const show = more => { ST.otcDiag = lines.concat(more ? [more] : []).join('\n'); render(); };
+  const why = r => r.st === 0 ? 'پەیوەندی نەکرا (' + esc(r.err) + ') — ' + r.s + ' چرکە'
+    : r.st === 401 ? 'کلیل (APP_KEY) هەڵەیە — لە ڕێکخستنەکانی ئەم ئەپەدا هەمان کلیلی SnapDeploy بنووسە'
+    : r.st === 503 ? 'سێرڤەر ڕێکنەخراوە (PO_SSID/APP_KEY)'
+    : r.st === 400 || r.st === 404 ? 'ئەم جووتە لە OTC دا نییە'
+    : r.st === 502 && /market is closed|is not active/i.test(String(r.j && r.j.error || '')) ? 'ئەم جووتە ئێستا لە Pocket Option داخراوە'
+    : r.st === 502 ? 'Pocket Option داتای نەدا: ' + esc(r.j && r.j.error || '') + ' — زۆرجار SSID بەسەرچووە'
+    : r.bad ? 'وەڵامەکە JSON نییە (ڕەنگە ناونیشانەکە سێرڤەری OTC نەبێت)' : 'HTTP ' + r.st + ' ' + esc(r.j && r.j.error || '');
+  show('خەریکی پشکنینی ' + esc(url) + ' …');
+  let h;
+  try { h = JSON.parse(await fetchText(url + '/health', 20000)); }
+  catch (e) {
+    lines.push('✗ ' + esc(url) + ' نەگەیشت.', 'یان کۆنتەینەرەکەی SnapDeploy وەستاوە/نوستووە، یان ناونیشانەکە هەڵەیە. ئەم ناونیشانە لە براوزەرەکەت بکەرەوە + /health: ئەگەر نەکرایەوە لە SnapDeploy کۆنتەینەرەکە Start/Redeploy بکە.');
+    return show();
   }
-  ST.otcDiag = t; render();
+  lines.push('✓ سێرڤەر زیندووە (' + esc(url) + ')');
+  if (!h.configured) { lines.push('✗ PO_SSID یان APP_KEY لە SnapDeploy نەنووسراون.'); return show(); }
+  if (!h.connected) { lines.push('✗ بە Pocket Option ەوە نەبەستراوە' + (h.error ? ' (' + esc(h.error) + ')' : '') + '.', 'زۆرجار SSID بەسەرچووە: لە Pocket Option ی Demo SSID ی نوێ وەربگرە و لە SnapDeploy بیگۆڕە (PO_SSID).'); return show(); }
+  lines.push('✓ بە Pocket Option ەوە بەستراوە.');
+  // a network-level failure (st 0) is tried once more after 5 s, so we can tell a cold start from a permanent fault
+  const twice = async (path, ms, what) => {
+    let r = await otcProbe(path, ms);
+    if (r.st === 0) { show(what + ' — هەوڵی یەکەم شکستی هێنا (' + esc(r.err) + ')، دووبارە هەوڵ دەدەمەوە …'); await new Promise(z => setTimeout(z, 5000)); const f = r; r = await otcProbe(path, ms); r.first = f; }
+    return r;
+  }, again = r => r.first ? ' [هەوڵی یەکەم: ' + esc(r.first.err) + ']' : '';
+  // price of up to 5 pairs: "closed" (Pocket Option says the market is closed) is a different thing from a broken server
+  const closedErr = r => r.st === 502 && /market is closed|is not active/i.test(String(r.j && r.j.error || ''));
+  let pid = '', a = null; const closed = [];
+  for (const id of ['EURUSD', 'USDJPY', 'AUDUSD', 'EURJPY', 'USDCAD']) {
+    show('تاقیکردنەوەی نرخ (' + id + ' OTC) …');
+    const r = await twice('/price?asset=' + id, 25000, 'نرخ ' + id);
+    if (closedErr(r)) { closed.push(id); continue; }
+    pid = id; a = r; break;
+  }
+  if (closed.length) lines.push('ℹ ئێستا لە Pocket Option داخراون: ' + closed.join('، '));
+  if (!a) { lines.push('✗ هەموو ٥ جووتە تاقیکراوەکەی OTC ئێستا داخراون، سێرڤەرەکەت و کلیلەکە کێشەیان نییە. OTC ئێستا بەردەست نییە — چەند کاتژمێرێک دواتر هەوڵبدەرەوە، یان لە ئەپی Pocket Option ببینە کام OTC کراوەیە.'); return show(); }
+  if (a.st === 200 && a.j && a.j.price) lines.push('✓ نرخ (' + pid + '): ' + esc(a.j.price) + ' (' + a.s + ' چرکە) — کلیلەکە دروستە' + again(a));
+  else { lines.push('✗ نرخ (' + pid + '): ' + why(a) + again(a)); return show(); }
+  show('وەرگرتنی مۆمەکان (وەک سکان، ١٢٠٠ مۆم) — تا ١ خولەک …');
+  const b = await twice('/candles?asset=' + pid + '&n=1200', 85000, 'مۆمەکان'), n = b.j && b.j.c ? b.j.c.length : 0;
+  if (b.st === 200 && n >= 30) lines.push('✓ ' + n + ' مۆم لە ' + b.s + ' چرکە' + again(b) + (+b.s > 25 ? '\n⚠ زۆر خاوە — ئەپ دوای ٣٠ چرکە دەست هەڵدەگرێت. پێم بڵێ تا خێراتری بکەم.' : ' — هەموو شتێک دروستە، دووبارە هەوڵبدەرەوە'));
+  else lines.push('✗ مۆمەکان: ' + (b.st === 200 ? 'تەنها ' + n + ' مۆم هات' : why(b)) + again(b));
+  show();
 }
 function otcDownCard(why, msg) {
   const txt = OTC_TXT[why] || OTC_TXT.net, wake = why === 'net' && (OTC.waking || OTC.asleep);
@@ -1935,7 +2106,7 @@ function jReportHTML(all) {
   return `<div class="card"><div class="sectitle"><h3>ڕاپۆرتی کەسیی تۆ — کوێ دەبەیتەوە؟</h3></div>
     <div class="mini">ڕێژەی بردنەوە بەراورد دەکرێت لەگەڵ خاڵی یەکسانبوونی پاێوتی ڕاستەقینەی هەمان ترەیدەکان. ژمارەی دوای هێما = قازانج/زەرەر بە هەڵکشان.</div>
     ${jGroupHTML('بەپێی جووت', jGroups(all, nm, k => k), 8)}
-    ${jGroupHTML('بەپێی ستراتیژی', jGroups(all, x => x.strat || 'old', k => k === 'short' ? 'نوێی کورتخایەن' : k === 'conf' ? 'ئەنجینی کۆن' : k === 'otc' ? 'تایبەت بە OTC' : 'پێش گۆڕین'), 3)}
+    ${jGroupHTML('بەپێی ستراتیژی', jGroups(all, x => x.strat || 'old', k => k === 'short' ? 'نوێی کورتخایەن' : k === 'conf' ? 'ئەنجینی کۆن' : k === 'otc' ? 'تایبەت بە OTC' : k === 'learn' ? 'فێربووی Real' : k === 'read' ? 'خوێندنەوەکان (٨)' : 'پێش گۆڕین'), 3)}
     ${jGroupHTML('بەپێی ماوە', jGroups(all, x => x.exp, k => (EXP(k) && EXP(k).s === k ? EXP(k).label : k + 's')), 8)}
     ${jGroupHTML('بەپێی کات', jGroups(all, x => { const h = new Date(x.t0 * 1000).getUTCHours(); return SESS_B.findIndex(s => s[1](h)); }, k => SESS_B[k][0]), 4)}
     ${jGroupHTML('بەپێی ئاراستە', jGroups(all, x => x.dir, k => k > 0 ? '▲ UP' : '▼ DOWN'), 2)}
@@ -2001,24 +2172,8 @@ document.addEventListener('click', async e => {
   else if (a === 'scan') runScan(false);
   else if (a === 'goto') { ST.pair = t.dataset.p; ST.exp = +t.dataset.e; SET.pair = ST.pair; SET.exp = ST.exp; saveSet(); ST.tab = 'analyze'; ST.res = null; ST.series = null; render(); doAnalyze(false); }
   else if (a === 'otccheck') { otcCheck(); }
-  else if (a === 'retry') { OTC.fail = {}; OTC.err = ''; OTC.why = ''; ST.otcWhy = ''; FEED.demo = false; FEED.liveOK = false; FEED.lastGood = ''; CACHE.clear(); ST.res = null; ST.series = null; ST.scan = null; render(); loadSeries(true).then(render).catch(render); if (ST.mode === 'otc' && otcConfigured()) otcWake(ok => { if (ok) onOtcAwake(); }); }
-  else if (a === 'otctest') {
-    ST.otcMsg = { k: 'busy', t: 'خەریکی تاقیکردنەوەیە… (دەکرێت تا ١ خولەک بخایەنێت)' }; render();
-    try {
-      if (!otcConfigured()) throw new Error('یەکەم ناونیشانی سێرڤەر و کلیل بنووسە.');
-      try { await fetchText(otcBase() + '/health', 25000); } catch (er) { throw new Error('سێرڤەرەکە وەڵام نادات. ئەگەر تازە دروستت کردووە ١–٢ خولەک چاوەڕێ بکە، یان ناونیشانەکە بپشکنە.'); }
-      let j;
-      try { j = await otcGet('/candles?asset=EURUSD&n=120', 45000); } catch (er) {
-        const m = String(er && er.message || er);
-        throw new Error(m.includes('401') ? 'کلیلەکە هەڵەیە.' : m.includes('503') ? 'سێرڤەرەکە ڕێکنەخراوە (PO_SSID یان APP_KEY نییە).' : m.includes('502') ? 'سێرڤەرەکە کار دەکات، بەڵام Pocket Option داتای نەدا. SSID ڕەنگە بەسەرچووبێت یان هەڵە بێت.' : 'هەڵە: ' + m);
-      }
-      const c = (j.c || []), last = c[c.length - 1];
-      if (!last) throw new Error('هیچ مۆمێک نەگەڕایەوە.');
-      ST.otcMsg = { k: 'ok', t: '✓ کار دەکات — ' + c.length + ' مۆمی OTC، نرخی EUR/USD OTC: ' + num(last[4], 5) + ' (دوایین مۆم ' + Math.max(0, nowSec() - last[0]) + ' چرکە لەمەوبەر). ئەمە هەمان نرخە کە لە Pocket Option دا دەیبینیت.' };
-      OTC.fail = {}; OTC.err = ''; CACHE.clear();
-    } catch (er) { ST.otcMsg = { k: 'err', t: String(er && er.message || er).replace(/[<>&]/g, '') }; }
-    render();
-  }
+  else if (a === 'retry') { OTC.fail = {}; OTC.err = ''; OTC.why = ''; ST.otcWhy = ''; FEED.demo = false; FEED.liveOK = false; FEED.lastGood = ''; CACHE.clear(); ST.res = null; ST.series = null; ST.scan = null; render(); loadSeries(true).then(render).catch(render); if (ST.mode === 'otc' && otcConfigured()) otcWake(ok => { if (ok) onOtcAwake(); }); if (ST.tab === 'scan' && !ST.scanning) runScan(); }
+  else if (a === 'otctest') { ST.otcMsg = null; await otcCheck(); }
   else if (a === 'lab') { labRun(ST.mode).then(() => { if (ST.tab === 'settings') render(); }); render(); }
   else if (a === 'labcopy') { const ok = await copyTxt(labText()); LAB.copied = ok ? 'کۆپی کرا ✓' : ''; LAB.manual = !ok; render(); setTimeout(() => { LAB.copied = ''; if (ST.tab === 'settings') render(); }, 2500); }
   else if (a === 'alcopy') { const ok = await copyTxt(String(tgId() || '')); AL.copied = ok ? 'کۆپی کرا ✓' : ''; render(); setTimeout(() => { AL.copied = ''; if (ST.tab === 'settings') render(); }, 2000); }
@@ -2034,7 +2189,7 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'strat') {
     const v = t.dataset.v, otc = t.dataset.m === 'otc', key = otc ? 'stratOtc' : 'strat';
-    if ((v === 'short' || v === 'conf' || (otc && v === 'otc')) && SET[key] !== v) { SET[key] = v; saveSet(); ST.scan = null; ST.res = null; ST.prevKeys = null; haptic('ok'); }
+    if ((v === 'read' || (otc && v === 'otc') || (!otc && v === 'learn')) && SET[key] !== v) { SET[key] = v; saveSet(); ST.scan = null; ST.res = null; ST.prevKeys = null; haptic('ok'); }
     render();
   }
   else if (a === 'hpg') {
